@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs before every `git push`. If any test fails, the push is cancelled.
+# Skip once in an emergency with: git push --no-verify
+echo "Running tests before push…"
+npm test --silent || {
+  echo ""
+  echo "✗ Tests failed — push cancelled. Fix the failures and push again."
+  exit 1
+}
+echo "✓ Tests passed — pushing."
