@@ -948,11 +948,11 @@ a.btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   height: 46px;
-  padding: 0 8px;
+  padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--nav-ink);
   white-space: nowrap;
@@ -964,12 +964,16 @@ a.btn {
   background: var(--nav-active);
   color: var(--nav-active-ink);
 }
-.tabbar a.active::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--nav-dot);
+.tabbar a svg {
+  flex: none;
+  opacity: 0.75;
+}
+.tabbar a.active svg {
+  opacity: 1;
+  color: var(--nav-dot);
+}
+.tabbar a:active {
+  transform: scale(0.96);
 }
 
 .offline-bar {
@@ -1441,10 +1445,17 @@ a.history-row:active {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: calc(var(--safe-top) + 16px) 18px 12px;
   max-width: 560px;
   width: 100%;
   margin: 0 auto;
+}
+.sheet-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 .sheet-head h2 {
   font-size: 1.35rem;
@@ -1466,21 +1477,56 @@ a.history-row:active {
   margin: 0 auto;
 }
 .sheet-body.stack {
-  gap: 22px;
+  gap: 10px;
+}
+/* Each topic is its own soft card; chips sit on the page colour inside it. */
+.sheet-body .group {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 14px 14px 16px;
 }
 .sheet-body input,
 .sheet-body textarea {
-  background: var(--surface);
+  background: var(--field);
+}
+.sheet-body .tap-chip {
+  background: var(--bg);
 }
 .group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-weight: 800;
   color: var(--text);
   font-size: 1rem;
+}
+.group-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--blk-ink);
+}
+.group-count {
+  margin-left: auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: var(--b-lilac);
+  color: var(--ink);
 }
 .chip-row {
   display: flex;
@@ -1499,11 +1545,18 @@ a.history-row:active {
   cursor: pointer;
   transition:
     background 0.12s,
-    color 0.12s;
+    color 0.12s,
+    transform 0.08s ease;
 }
+.tap-chip:active {
+  transform: scale(0.96);
+}
+/* Picked = lilac with an ink ring (the ring is the cue that isn't colour). */
+.sheet-body .tap-chip.on,
 .tap-chip.on {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--b-lilac);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 /* Energy: four rising bars, the first N filled (a little signal meter). */
 .tap-chip .meter {
@@ -1533,6 +1586,21 @@ a.history-row:active {
   height: 14px;
 }
 .tap-chip .meter i.on {
+  opacity: 1;
+}
+/* Flow: little drops, the first N filled. */
+.tap-chip .meter.drops {
+  align-items: center;
+  gap: 2px;
+}
+.tap-chip .meter.drops i {
+  width: 6px;
+  height: 8px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--bleed);
+  opacity: 0.25;
+}
+.tap-chip .meter.drops i.on {
   opacity: 1;
 }
 
@@ -1847,4 +1915,62 @@ details[open] summary {
 .cal-day:focus-visible {
   outline: 2.5px solid var(--lilac);
   outline-offset: 2px;
+}
+
+/* ── Polish (UI refresh 2026-12) ── */
+
+/* Today: a quiet lilac placeholder while her data loads, so the page doesn't jump. */
+.blk.skeleton {
+  min-height: 290px;
+  animation: skeleton 1.4s ease-in-out infinite;
+}
+@keyframes skeleton {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Settings: section names as small quiet labels, like a phone's own settings. */
+.settings > .card > h2:first-child,
+.settings > form.card > h2:first-child {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Stats tiles: labels start with a capital ("Avg bleed"). */
+.tile-stat-label::first-letter {
+  text-transform: uppercase;
+}
+
+/* "Another day" under a tile's main button: present but secondary. */
+.tile-actions .btn.link {
+  opacity: 0.8;
+  text-decoration-thickness: 1px;
+}
+
+/* Keyboard focus in the brand colour everywhere. */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--lilac);
+  outline-offset: 2px;
+}
+
+/* Dark mode: a hairline so grey cards don't melt into the page. */
+@media (prefers-color-scheme: dark) {
+  .card,
+  .sheet-body .group {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blk.skeleton {
+    animation: none;
+  }
+  .tap-chip,
+  .tabbar a {
+    transition: none;
+  }
 }

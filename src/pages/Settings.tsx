@@ -27,7 +27,7 @@ export default function Settings() {
   const ready = push !== null && tracking !== undefined;
 
   return (
-    <div className="stack">
+    <div className="stack settings">
       <button
         className="btn link back"
         onClick={() => (history.length > 1 ? navigate(-1) : navigate("/"))}

@@ -41,7 +41,9 @@ export default function Today() {
 
       <WelcomeCard />
 
-      {!ready ? null : tracking?.mode === "natural" ? (
+      {!ready ? (
+        <div className="blk blk-lilac skeleton" aria-hidden />
+      ) : tracking?.mode === "natural" ? (
         <NaturalToday tracking={tracking} periods={periods} today={today}>
           {tiles}
         </NaturalToday>

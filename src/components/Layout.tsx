@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { CloudOff } from "lucide-react";
+import {
+  CalendarDays,
+  ChartColumn,
+  CloudOff,
+  Droplet,
+  House,
+  Sun,
+} from "lucide-react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { startSync } from "../data/sync";
@@ -77,6 +84,7 @@ export default function Layout() {
             className={t.to === activeTab ? "active" : undefined}
             aria-current={t.to === current ? "page" : undefined}
           >
+            <t.icon size={18} strokeWidth={2.3} aria-hidden />
             {t.label}
           </Link>
         ))}
@@ -86,12 +94,12 @@ export default function Layout() {
 }
 
 const OWNER_TABS = [
-  { to: "/today", label: "Today" },
-  { to: "/calendar", label: "Calendar" },
-  { to: "/stats", label: "Stats" },
+  { to: "/today", label: "Today", icon: Sun },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/stats", label: "Stats", icon: ChartColumn },
 ];
 const PARTNER_TABS = [
-  { to: "/partner", label: "Home" },
-  { to: "/partner/calendar", label: "Calendar" },
-  { to: "/partner/periods", label: "Periods" },
+  { to: "/partner", label: "Home", icon: House },
+  { to: "/partner/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/partner/periods", label: "Periods", icon: Droplet },
 ];

@@ -1,5 +1,17 @@
 import { format, parseISO } from "date-fns";
-import { useEffect, useRef, useState } from "react";
+import {
+  Activity,
+  Droplet,
+  Droplets,
+  Dumbbell,
+  Heart,
+  NotebookPen,
+  Scale,
+  Smile,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { saveDailyLog } from "../../data/actions";
 import { EMPTY_DAILY_LOG, type DailyLogFields } from "../../data/db";
 import { useDailyLog } from "../../data/hooks";
@@ -119,26 +131,37 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
       aria-label="Daily log"
     >
       <div className="sheet-head">
-        <h2>{format(parseISO(date), "EEEE d MMMM")}</h2>
+        <div className="sheet-title">
+          <h2>{format(parseISO(date), "EEEE d MMMM")}</h2>
+          <p className="muted small">Every tap saves</p>
+        </div>
         <button className="btn link" onClick={() => history.back()}>
           Done
         </button>
       </div>
 
       <div className="sheet-body stack">
-        <Group title="Flow">
+        <Group title="Flow" icon={Droplet} tone="rose" count={log.flow ? 1 : 0}>
           {FLOWS.map((o) => (
             <Chip
               key={o.value}
               on={log.flow === o.value}
               onClick={() => pick("flow", o.value)}
             >
+              <span className="meter drops" aria-hidden>
+                {FLOWS.map((f, n) => (
+                  <i
+                    key={f.value}
+                    className={n <= FLOWS.indexOf(o) ? "on" : ""}
+                  />
+                ))}
+              </span>
               {o.label}
             </Chip>
           ))}
         </Group>
 
-        <Group title="Symptoms">
+        <Group title="Symptoms" icon={Activity} count={log.symptoms.length}>
           {SYMPTOMS.map((o) => (
             <Chip
               key={o.value}
@@ -150,7 +173,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Mood">
+        <Group title="Mood" icon={Smile} tone="butter" count={log.mood ? 1 : 0}>
           {MOODS.map((o) => (
             <Chip
               key={o.value}
@@ -162,7 +185,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Energy">
+        <Group title="Energy" icon={Zap} tone="mint" count={log.energy ? 1 : 0}>
           {ENERGY.map((o) => (
             <Chip
               key={o.value}
@@ -179,7 +202,27 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Exercise">
+        <Group
+          title="Exercise"
+          icon={Dumbbell}
+          tone="mint"
+          count={(log.exercise ? 1 : 0) + log.exercise_types.length}
+          extra={
+            log.exercise !== "rest" && (
+              <div className="chip-row sub-row" aria-label="Type of exercise">
+                {EXERCISE_TYPES.map((o) => (
+                  <Chip
+                    key={o.value}
+                    on={log.exercise_types.includes(o.value)}
+                    onClick={() => toggleExerciseType(o.value)}
+                  >
+                    {o.label}
+                  </Chip>
+                ))}
+              </div>
+            )
+          }
+        >
           {EXERCISE.map((o) => (
             <Chip
               key={o.value}
@@ -190,21 +233,13 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
             </Chip>
           ))}
         </Group>
-        {log.exercise !== "rest" && (
-          <div className="chip-row sub-row" aria-label="Type of exercise">
-            {EXERCISE_TYPES.map((o) => (
-              <Chip
-                key={o.value}
-                on={log.exercise_types.includes(o.value)}
-                onClick={() => toggleExerciseType(o.value)}
-              >
-                {o.label}
-              </Chip>
-            ))}
-          </div>
-        )}
 
-        <Group title="Discharge" hint="Private — never shared">
+        <Group
+          title="Discharge"
+          hint="Private — never shared"
+          icon={Droplets}
+          count={log.discharge ? 1 : 0}
+        >
           {DISCHARGE.map((o) => (
             <Chip
               key={o.value}
@@ -216,7 +251,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Sex">
+        <Group title="Sex" icon={Heart} tone="rose" count={log.sex ? 1 : 0}>
           {SEX.map((o) => (
             <Chip
               key={o.value}
@@ -228,8 +263,9 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <label>
+        <label className="group">
           <span className="group-title">
+            <GroupIcon icon={Scale} />
             Weight <span className="muted small">(kg · private)</span>
           </span>
           <input
@@ -258,8 +294,11 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           )}
         </label>
 
-        <label>
-          <span className="group-title">Notes</span>
+        <label className="group">
+          <span className="group-title">
+            <GroupIcon icon={NotebookPen} />
+            Notes
+          </span>
           <textarea
             rows={4}
             maxLength={4000}
@@ -280,21 +319,47 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
   );
 }
 
+type Tone = "lilac" | "rose" | "mint" | "butter";
+
+function GroupIcon({ icon: Icon, tone = "lilac" }: { icon: LucideIcon; tone?: Tone }) {
+  return (
+    <span className={`group-icon blk-${tone}`} aria-hidden>
+      <Icon size={16} strokeWidth={2.2} />
+    </span>
+  );
+}
+
+/** One topic of the log in its own card: icon, title, how many are picked. */
 function Group({
   title,
   hint,
+  icon,
+  tone,
+  count = 0,
+  extra,
   children,
 }: {
   title: string;
   hint?: string;
-  children: React.ReactNode;
+  icon: LucideIcon;
+  tone?: Tone;
+  count?: number;
+  extra?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="group">
       <p className="group-title">
+        <GroupIcon icon={icon} tone={tone} />
         {title} {hint && <span className="muted small">({hint})</span>}
+        {count > 0 && (
+          <span className="group-count" aria-label={`${count} selected`}>
+            {count}
+          </span>
+        )}
       </p>
       <div className="chip-row">{children}</div>
+      {extra}
     </div>
   );
 }
@@ -306,7 +371,7 @@ function Chip({
 }: {
   on: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <button
