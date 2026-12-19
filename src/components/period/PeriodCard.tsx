@@ -1,10 +1,23 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { Droplet } from "lucide-react";
 import { useState } from "react";
-import { deletePeriod, endPeriod, restorePeriod, startPeriod } from "../../data/actions";
+import {
+  deletePeriod,
+  endPeriod,
+  restorePeriod,
+  startPeriod,
+  stillBleeding,
+} from "../../data/actions";
+import { useConfirm } from "../ui/Confirm";
 import { useToast } from "../ui/Toast";
 import type { PeriodRow } from "../../data/db";
-import { MAX_OPEN_BLEED, periodOn } from "../../lib/cycle";
+import {
+  MAX_OPEN_BLEED,
+  periodEnd,
+  periodOn,
+  unconfirmedPeriod,
+  usualBleed,
+} from "../../lib/cycle";
 import PeriodEditor from "./PeriodEditor";
 
 /** Today tile: one tap "Started today" / "Ended today", plus date editing. */
@@ -18,9 +31,19 @@ export default function PeriodCard({
   today: string;
 }) {
   const [editing, setEditing] = useState<PeriodRow | "new" | null>(null);
+  // Closing an open period from the "still going?" card: the end to suggest.
+  const [closeAt, setCloseAt] = useState<string | undefined>();
   const toast = useToast();
+  const confirm = useConfirm();
 
   async function started() {
+    // One stray tap shouldn't log a period: ask first.
+    const ok = await confirm({
+      title: "Log a period starting today?",
+      message: `${format(parseISO(today), "EEEE d MMMM")}. Tap “It ended” when it's over. For an earlier day, use “Another day”.`,
+      action: "Log it",
+    });
+    if (!ok) return;
     const row = await startPeriod(ownerId, today);
     toast("Period started today · saved", () =>
       deletePeriod({ ...row, updated_at: "", dirty: 1 }),
@@ -37,13 +60,30 @@ export default function PeriodCard({
     current && (current.end_date === null || current.end_date >= today)
       ? current
       : undefined;
-  // An old period that was never ended.
-  const stale = periods.find(
-    (p) =>
-      p.end_date === null &&
-      differenceInCalendarDays(parseISO(today), parseISO(p.start_date)) >=
-        MAX_OPEN_BLEED,
-  );
+  // A period with no end that has run past her usual length: ask about it
+  // rather than keep counting days she never logged.
+  const check = unconfirmedPeriod(periods, today);
+  const checkAge = check
+    ? differenceInCalendarDays(parseISO(today), parseISO(check.start_date))
+    : 0;
+
+  async function stillGoing(p: PeriodRow) {
+    await stillBleeding(p);
+    toast("Still bleeding · saved");
+  }
+  async function notAPeriod(p: PeriodRow) {
+    const before = { ...p };
+    await deletePeriod(p);
+    toast("Period removed", () => restorePeriod(before));
+  }
+  function closeOn(p: PeriodRow) {
+    setCloseAt(periodEnd(p, today, usualBleed(periods)));
+    setEditing(p);
+  }
+  function doneEditing() {
+    setEditing(null);
+    setCloseAt(undefined);
+  }
   const day = ongoing
     ? differenceInCalendarDays(parseISO(today), parseISO(ongoing.start_date)) +
       1
@@ -56,9 +96,10 @@ export default function PeriodCard({
         <PeriodEditor
           ownerId={ownerId}
           period={editing === "new" ? null : editing}
+          defaultEnd={closeAt}
           all={periods}
           today={today}
-          onDone={() => setEditing(null)}
+          onDone={doneEditing}
         />
       </section>
     );
@@ -101,15 +142,29 @@ export default function PeriodCard({
         </div>
       </section>
 
-      {stale && (
-        <section className="card warn span-2 row-between small">
+      {check && (
+        <section
+          className="card warn span-2 stack small"
+          aria-label="Period check"
+        >
           <span>
-            Your period from {format(parseISO(stale.start_date), "d MMM")} has
-            no end date.
+            {checkAge < MAX_OPEN_BLEED
+              ? `Your period started ${format(parseISO(check.start_date), "d MMM")}. Is it still going?`
+              : `Your period from ${format(parseISO(check.start_date), "d MMM")} has no end date. When did it end?`}
           </span>
-          <button className="btn ink sm" onClick={() => setEditing(stale)}>
-            Set end
-          </button>
+          <div className="row">
+            {checkAge < MAX_OPEN_BLEED && (
+              <button className="btn ink sm" onClick={() => stillGoing(check)}>
+                Still bleeding
+              </button>
+            )}
+            <button className="btn ink sm" onClick={() => closeOn(check)}>
+              It ended on…
+            </button>
+            <button className="btn link xs" onClick={() => notAPeriod(check)}>
+              Not a period
+            </button>
+          </div>
         </section>
       )}
     </>

@@ -2,13 +2,15 @@ import { useState } from "react";
 import { deletePeriod, restorePeriod, savePeriod } from "../../data/actions";
 import { useToast } from "../ui/Toast";
 import type { PeriodRow } from "../../data/db";
-import { periodEnd } from "../../lib/cycle";
+import { periodEnd, usualBleed } from "../../lib/cycle";
 import { useConfirm } from "../ui/Confirm";
 
 interface Props {
   ownerId: string;
   period: PeriodRow | null; // null = new
   defaultStart?: string;
+  /** Closing an open period: start with "Still bleeding" off and this end. */
+  defaultEnd?: string;
   all: PeriodRow[];
   today: string;
   onDone: () => void;
@@ -19,6 +21,7 @@ export default function PeriodEditor({
   ownerId,
   period,
   defaultStart,
+  defaultEnd,
   all,
   today,
   onDone,
@@ -26,24 +29,29 @@ export default function PeriodEditor({
   const [start, setStart] = useState(
     period?.start_date ?? defaultStart ?? today,
   );
+  // Never assume she's still bleeding: a new period starts with no end picked
+  // and "Still bleeding" off, so she chooses one or the other.
   const [ongoing, setOngoing] = useState(
-    period ? period.end_date === null : (defaultStart ?? today) >= today,
+    Boolean(period) && period!.end_date === null && !defaultEnd,
   );
-  const [end, setEnd] = useState(period?.end_date ?? defaultStart ?? today);
+  const [end, setEnd] = useState(defaultEnd ?? period?.end_date ?? "");
   const confirm = useConfirm();
   const toast = useToast();
 
-  const finalEnd = ongoing ? null : end;
+  const finalEnd = ongoing ? null : end || null;
+  const usual = usualBleed(all);
   const overlap = all.find(
     (p) =>
       p.id !== period?.id &&
       p.start_date <= (finalEnd ?? today) &&
-      start <= periodEnd(p, today),
+      start <= periodEnd(p, today, usual),
   );
   const error = !start
     ? "Pick a start date"
     : start > today
       ? "Start can't be in the future"
+      : !ongoing && !finalEnd
+        ? "Pick the end date, or switch on “Still bleeding”"
       : finalEnd && finalEnd < start
         ? "End must be on or after the start"
         : finalEnd && finalEnd > today

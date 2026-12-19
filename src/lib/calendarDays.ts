@@ -20,6 +20,8 @@ import {
 export interface PeriodLike {
   start_date: string;
   end_date: string | null;
+  /** When it was last saved; an open period counts up to that day. */
+  updated_at?: string;
 }
 
 export interface TrackingLike {

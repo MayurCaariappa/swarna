@@ -10,6 +10,8 @@ import {
   periodEnd,
   periodOn,
   predict,
+  unconfirmedPeriod,
+  usualBleed,
 } from "./cycle";
 
 const iso = (s: string, n: number) => format(addDays(parseISO(s), n), "yyyy-MM-dd");
@@ -33,6 +35,46 @@ describe("periodEnd", () => {
   it("runs an open period to today, at most 14 days", () => {
     expect(periodEnd({ start_date: "2026-11-01", end_date: null }, "2026-11-05")).toBe("2026-11-05");
     expect(periodEnd({ start_date: "2026-11-01", end_date: null }, "2026-11-30")).toBe("2026-11-14");
+  });
+});
+
+describe("open periods are never extended by themselves", () => {
+  const open = (start_date: string, updated_at?: string) => ({ start_date, end_date: null, updated_at });
+
+  it("counts an open period for her usual length only", () => {
+    expect(periodEnd(open("2026-11-01"), "2026-11-10", 5)).toBe("2026-11-05");
+    expect(periodEnd(open("2026-11-01"), "2026-11-03", 5)).toBe("2026-11-03"); // not past today
+  });
+  it("runs up to the last day she saved it (said she's still bleeding)", () => {
+    expect(periodEnd(open("2026-11-01", "2026-11-08T10:00:00Z"), "2026-11-10", 5)).toBe("2026-11-08");
+    expect(periodEnd(open("2026-11-01", "2026-11-28T10:00:00Z"), "2026-11-30", 5)).toBe("2026-11-14"); // still capped
+  });
+  it("ignores a missing or broken save time", () => {
+    expect(periodEnd(open("2026-11-01", ""), "2026-11-10", 5)).toBe("2026-11-05");
+    expect(periodEnd(open("2026-11-01", "nonsense"), "2026-11-10", 5)).toBe("2026-11-05");
+    expect(periodEnd(open("2026-11-01"), "2026-11-10", 0)).toBe("2026-11-01"); // at least the start day
+  });
+
+  it("learns her usual length from ended periods", () => {
+    expect(usualBleed([])).toBe(DEFAULT_BLEED);
+    expect(usualBleed([open("2026-10-01"), { start_date: "2026-11-01", end_date: "2026-11-03" }])).toBe(3);
+  });
+
+  // Tester report (Dec 2026): Nov 2–6 logged; a period "started" 6 Dec with no
+  // end. It used to grow by a day every day, up to 14, with no log from her.
+  const real = [
+    { start_date: "2026-11-02", end_date: "2026-11-06", updated_at: "2026-11-11T10:49:58Z" },
+    { start_date: "2026-12-06", end_date: null, updated_at: "2026-12-06T07:34:09Z" },
+  ];
+  it("stops drawing the tester's open period after her usual 5 days", () => {
+    expect(periodOn(real, "2026-12-10", "2026-12-13")).toBe(real[1]);
+    expect(periodOn(real, "2026-12-11", "2026-12-13")).toBeUndefined();
+    expect(periodOn(real, "2026-12-13", "2026-12-13")).toBeUndefined();
+  });
+  it("asks about it instead", () => {
+    expect(unconfirmedPeriod(real, "2026-12-10")).toBeUndefined(); // still within her usual length
+    expect(unconfirmedPeriod(real, "2026-12-11")).toBe(real[1]);
+    expect(unconfirmedPeriod(real.slice(0, 1), "2026-12-11")).toBeUndefined(); // ended periods never ask
   });
 });
 

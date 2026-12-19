@@ -91,6 +91,12 @@ export async function restorePeriod(period: PeriodRow) {
   requestSync();
 }
 
+/** "Still bleeding": re-save an open period so it counts up to today. */
+export async function stillBleeding(period: PeriodRow) {
+  await writePeriod({ ...period });
+  requestSync();
+}
+
 /** One tap: "Period ended". */
 export async function endPeriod(period: PeriodRow, date: string) {
   await writePeriod({

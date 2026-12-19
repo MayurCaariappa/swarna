@@ -21,10 +21,19 @@ describe("PeriodCard", () => {
   const show = (periods: PeriodRow[], today = "2026-11-10") =>
     renderScreen(<PeriodCard ownerId={OWNER_ID} periods={periods} today={today} />);
 
-  it("starts a period today, with Undo", async () => {
+  it("starts a period today only after confirming, with Undo", async () => {
     show([]);
     expect(screen.getByText("Not now")).toBeInTheDocument();
+    // A stray tap saves nothing.
     fireEvent.click(screen.getByText("It started"));
+    const sheet = await screen.findByRole("alertdialog");
+    expect(within(sheet).getByText("Log a period starting today?")).toBeInTheDocument();
+    expect(within(sheet).getByText(/Tuesday 10 November/)).toBeInTheDocument();
+    await act(async () => fireEvent.click(within(sheet).getByText("Cancel")));
+    expect(await live()).toHaveLength(0);
+
+    fireEvent.click(screen.getByText("It started"));
+    await act(async () => fireEvent.click(within(await screen.findByRole("alertdialog")).getByText("Log it")));
     expect(await screen.findByText("Period started today · saved")).toBeInTheDocument();
     expect(await live()).toHaveLength(1);
     fireEvent.click(screen.getByText("Undo"));
@@ -60,11 +69,47 @@ describe("PeriodCard", () => {
     expect(screen.getByRole("heading", { name: "Edit period" })).toBeInTheDocument();
   });
 
-  it("flags an old period with no end", () => {
-    show([P("old", "2026-10-01")]);
-    expect(screen.getByText(/Your period from 1 Oct has no end date/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Set end"));
+  it("asks about an open period once it passes her usual length, instead of counting on", async () => {
+    const p = P("a", "2026-11-03"); // day 8, usual length 5
+    await db.periods.put(p);
+    show([p]);
+    expect(screen.getByText("Not now")).toBeInTheDocument(); // not "Day 8"
+    expect(screen.getByText("Your period started 3 Nov. Is it still going?")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Still bleeding"));
+    expect(await screen.findByText("Still bleeding · saved")).toBeInTheDocument();
+    expect((await db.periods.get("a"))!.updated_at).not.toBe(""); // re-saved: counts up to today
+  });
+
+  it("closes an open period on the day it was last counted", async () => {
+    const p = P("a", "2026-11-03");
+    await db.periods.put(p);
+    show([p]);
+    fireEvent.click(screen.getByText("It ended on…"));
     expect(screen.getByRole("heading", { name: "Edit period" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Still bleeding")).not.toBeChecked();
+    expect(screen.getByLabelText("Ended")).toHaveValue("2026-11-07");
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(async () => expect((await db.periods.get("a"))!.end_date).toBe("2026-11-07"));
+    expect(screen.getByText("Not now")).toBeInTheDocument(); // editor closed
+  });
+
+  it("removes a period that wasn't one, with Undo", async () => {
+    const p = P("a", "2026-11-03");
+    await db.periods.put(p);
+    show([p]);
+    fireEvent.click(screen.getByText("Not a period"));
+    expect(await screen.findByText("Period removed")).toBeInTheDocument();
+    await waitFor(async () => expect(await live()).toHaveLength(0));
+    fireEvent.click(screen.getByText("Undo"));
+    await waitFor(async () => expect(await live()).toHaveLength(1));
+  });
+
+  it("asks only for the end of a period open longer than 14 days", () => {
+    show([P("old", "2026-10-01")]);
+    expect(screen.getByText("Your period from 1 Oct has no end date. When did it end?")).toBeInTheDocument();
+    expect(screen.queryByText("Still bleeding")).toBeNull();
+    fireEvent.click(screen.getByText("It ended on…"));
+    expect(screen.getByLabelText("Ended")).toHaveValue("2026-10-05") // her usual 5 days;
   });
 });
 
@@ -88,9 +133,13 @@ describe("PeriodEditor", () => {
     expect(screen.getByText("Period saved")).toBeInTheDocument();
   });
 
-  it("defaults a new period to today, still bleeding", async () => {
+  it("never assumes a new period is still going", async () => {
     const onDone = show(null);
-    expect(screen.getByLabelText("Still bleeding")).toBeChecked();
+    expect(screen.getByLabelText("Still bleeding")).not.toBeChecked();
+    expect(screen.getByLabelText("Ended")).toHaveValue("");
+    expect(screen.getByText("Pick the end date, or switch on “Still bleeding”")).toBeInTheDocument();
+    expect(screen.getByText("Save")).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Still bleeding"));
     expect(screen.getByLabelText("Ended")).toBeDisabled();
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() => expect(onDone).toHaveBeenCalled());

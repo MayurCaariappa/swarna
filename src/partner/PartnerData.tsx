@@ -96,7 +96,7 @@ export function PartnerDataProvider({ children }: { children: ReactNode }) {
         .maybeSingle(),
       supabase
         .from("periods")
-        .select("id, start_date, end_date")
+        .select("id, start_date, end_date, updated_at")
         .eq("owner_id", ownerId)
         .eq("deleted", false)
         .order("start_date", { ascending: true }),
