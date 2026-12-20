@@ -12,9 +12,10 @@
 
 /* ════════════════════════════════════════════════════════════════
    Swarna — Bento, in pixels.
-   Pastel blocks with near-black ink and soft grey sections. Each card has a
-   still pixel pattern in its own colour (scripts/pixels.mjs draws them), stepped
-   corners, and pixel headings (Jersey 15). Everything smaller is Manrope.
+   Pastel blocks with near-black ink and soft grey sections. Stepped corners and
+   pixel headings (Jersey 15); everything smaller is Manrope. Coloured cards get
+   a few faint pixels (scripts/pixels.mjs draws them); the page, sheets, grey
+   cards and log groups stay plain.
    Light and dark follow the phone. The pastel blocks (and the ink on
    them) are identical in both modes — only the page around them changes.
 
@@ -31,7 +32,7 @@
   --field: #ffffff; /* inputs sit on surface */
   --border: #e6e1ee;
   --text: #17121f;
-  --muted: #5f586c; /* ≥ 4.5:1 even over the pixels */
+  --muted: #5f586c; /* ≥ 4.5:1 */
   --faint: #a49db1;
   --strong: #17121f; /* selected / filled things on the page */
   --on-strong: #ffffff;
@@ -70,10 +71,6 @@
   /* status */
   --ok: #23774a;
   --danger: #c2413b;
-
-  /* pixel patterns (1 image pixel = 4px on screen, see --px-size-*) */
-  --px-card: url("./assets/pixels/card-corner.png");
-  --px-page: url("./assets/pixels/page-top.png");
 
   /* stepped corners, in 4px pixels */
   --step-lg: polygon(
@@ -152,8 +149,6 @@
     --fertile-soft: rgba(181, 130, 42, 0.26);
     --off-day: #353042;
 
-    --px-card: url("./assets/pixels/card-dark-corner.png");
-    --px-page: url("./assets/pixels/page-dark-top.png");
 
     --ok: #6cc196;
     --danger: #ef8079;
@@ -1971,68 +1966,38 @@ h2,
   vertical-align: -3px;
 }
 
-/* Patterns. The images hold one dot per 4px pixel and are blown up crisply. */
-body,
-.sheet {
-  background: var(--bg) var(--px-page) top left / 384px 128px repeat-x;
+/* Patterns, on coloured cards only. The images hold one dot per 4px pixel and
+   are blown up crisply. */
+.blk.blk-lilac {
+  background-image: url("./assets/pixels/lilac-rise.png");
+  background-position: left bottom;
+  background-size: 384px 64px;
+  background-repeat: repeat-x;
   image-rendering: pixelated;
 }
-img {
-  image-rendering: auto;
-}
-.card,
-.tile,
-.sheet-body .group,
-.confirm-sheet {
-  background-image: var(--px-card);
+.tile[class*="blk-"],
+.card.hint,
+.card.welcome,
+.card.warn {
   background-position: right top;
-  background-size: 144px 112px;
+  background-size: 80px 64px;
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
 .tile.blk-lilac,
-.group.blk-lilac,
 .card.hint,
 .card.welcome {
   background-image: url("./assets/pixels/lilac-corner.png");
 }
-.tile.blk-rose,
-.group.blk-rose {
+.tile.blk-rose {
   background-image: url("./assets/pixels/rose-corner.png");
 }
-.tile.blk-mint,
-.group.blk-mint {
+.tile.blk-mint {
   background-image: url("./assets/pixels/mint-corner.png");
 }
 .tile.blk-butter,
-.group.blk-butter,
 .card.warn {
   background-image: url("./assets/pixels/butter-corner.png");
-}
-.blk.blk-lilac {
-  background-image: url("./assets/pixels/lilac-rise.png");
-  background-position: left bottom;
-  background-size: 384px 160px;
-  background-repeat: repeat-x;
-  image-rendering: pixelated;
-}
-.tile-stat {
-  background-position: left bottom;
-  background-size: 384px 48px;
-  background-repeat: repeat-x;
-  image-rendering: pixelated;
-}
-.tile-stat:nth-child(1) {
-  background-image: url("./assets/pixels/lilac-low.png");
-}
-.tile-stat:nth-child(2) {
-  background-image: url("./assets/pixels/rose-low.png");
-}
-.tile-stat:nth-child(3) {
-  background-image: url("./assets/pixels/mint-low.png");
-}
-.tile-stat:nth-child(4) {
-  background-image: url("./assets/pixels/butter-low.png");
 }
 
 /* Stepped corners: large on cards, medium on buttons, small on little things. */

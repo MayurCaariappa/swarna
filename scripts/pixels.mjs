@@ -1,21 +1,18 @@
 // Draws the pixel backgrounds used by src/index.css (npm run pixels).
 // One image pixel = one 4px square on screen; empty pixels are see-through, so
-// the card's own background colour shows between them.
+// the card's own background colour shows between them. Kept faint on purpose: one
+// soft shade, on the coloured cards only (Sonal found the first version too much).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 
 const OUT = new URL("../src/assets/pixels/", import.meta.url);
 
-// [lighter, deeper] shade of each card colour.
+// One shade per card colour, a step darker than the card itself.
 const SHADES = {
-  lilac: ["#c6b4f3", "#a88de8"],
-  rose: ["#f4bfcd", "#e893ac"],
-  mint: ["#b6e0cd", "#86c8a9"],
-  butter: ["#ecd488", "#dcb553"],
-  card: ["#e7e1f2", "#dcd3ef"],
-  "card-dark": ["#292339", "#3a3054"],
-  page: ["#f3effc", "#e4daf8"],
-  "page-dark": ["#1a1625", "#2a2142"],
+  lilac: "#c9b8f4",
+  rose: "#f5c4d1",
+  mint: "#bee4d3",
+  butter: "#eed894",
 };
 
 // Ordered (Bayer) dithering: turns a smooth fade into a tidy dot pattern.
@@ -27,29 +24,21 @@ const wave = (x) =>
   0.22 * Math.sin((TAU * 2 * x) / 96 + 1) +
   0.14 * Math.sin((TAU * 5 * x) / 96 + 2);
 
-/** Each shape gives a strength per pixel: 0 = empty, 1 = lighter, 2 = deeper. */
+/** Each shape gives a strength per pixel, from 0 (empty) to 1 (filled). */
 const SHAPES = {
-  // Rising from the bottom edge (the big lilac card).
-  rise: { w: 96, h: 40, at: (x, y) => (y / 40) * 2.1 - 0.35 + wave(x) * 1.5 },
-  // A thin band along the bottom (Stats tiles).
-  low: { w: 96, h: 12, at: (x, y) => (y / 12) * 1.7 - 0.3 + wave(x) * 1.2 },
-  // Gathered in the top-right corner (every other card).
+  // A low band along the bottom edge (the big lilac card).
+  rise: { w: 96, h: 16, at: (x, y) => (y / 16) * 0.95 - 0.15 + wave(x) * 0.6 },
+  // A few dots in the top-right corner (smaller coloured cards).
   corner: {
-    w: 36,
-    h: 28,
-    at: (x, y) => 1.9 - Math.hypot((36 - x) / 30, y / 22) * 1.9 + wave(x + y) * 0.8,
+    w: 20,
+    h: 16,
+    at: (x, y) => 0.9 - Math.hypot((20 - x) / 18, y / 14) * 0.95,
   },
-  // Fading down from the top of the page.
-  top: { w: 96, h: 32, at: (x, y) => 1.5 - y / 15 + wave(x) * 1.4 },
 };
 
 const FILES = [
   ["lilac", "rise"],
-  ...["lilac", "rose", "mint", "butter"].flatMap((c) => [[c, "corner"], [c, "low"]]),
-  ["card", "corner"],
-  ["card-dark", "corner"],
-  ["page", "top"],
-  ["page-dark", "top"],
+  ...["lilac", "rose", "mint", "butter"].map((c) => [c, "corner"]),
 ];
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -63,13 +52,12 @@ function chunk(type, data) {
   return out;
 }
 
-function png([light, deep], { w, h, at }) {
+function png(shade, { w, h, at }) {
   const rows = Buffer.alloc((w + 1) * h); // a filter byte + one palette index per pixel
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const k = Math.max(0, Math.min(2, at(x, y)));
       const dot = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
-      rows[y * (w + 1) + 1 + x] = Math.min(2, Math.floor(k) + (k % 1 > dot ? 1 : 0));
+      rows[y * (w + 1) + 1 + x] = at(x, y) > dot ? 1 : 0;
     }
   const head = Buffer.alloc(13);
   head.writeUInt32BE(w, 0);
@@ -78,8 +66,8 @@ function png([light, deep], { w, h, at }) {
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk("IHDR", head),
-    chunk("PLTE", Buffer.from([0, 0, 0, ...rgb(light), ...rgb(deep)])),
-    chunk("tRNS", Buffer.from([0, 255, 255])),
+    chunk("PLTE", Buffer.from([0, 0, 0, ...rgb(shade)])),
+    chunk("tRNS", Buffer.from([0, 255])),
     chunk("IDAT", deflateSync(rows, { level: 9 })),
     chunk("IEND", Buffer.alloc(0)),
   ]);
