@@ -1,4 +1,3 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   addDays,
   addMonths,
@@ -12,6 +11,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pillStatus, type DayInfo } from "../../lib/calendarDays";
 import { toISODate } from "../../lib/pill";
+import { PixelIcon } from "../ui/PixelIcon";
 
 interface Props {
   month: Date;
@@ -112,6 +112,8 @@ export default function CalendarGrid({
       setShortTitle(tooWide);
     };
     fit();
+    // The heading font can arrive after the first measure; measure again then.
+    void document.fonts?.ready.then(fit);
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, [month]);
@@ -161,14 +163,14 @@ export default function CalendarGrid({
             onClick={() => onMonthChange(addMonths(month, -1))}
             aria-label="Previous month"
           >
-            <ChevronLeft size={18} />
+            <PixelIcon name="left" size={16} />
           </button>
           <button
             className="icon-btn"
             onClick={() => onMonthChange(addMonths(month, 1))}
             aria-label="Next month"
           >
-            <ChevronRight size={18} />
+            <PixelIcon name="right" size={16} />
           </button>
         </div>
       </div>

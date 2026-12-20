@@ -11,8 +11,10 @@
 }
 
 /* ════════════════════════════════════════════════════════════════
-   Swarna — Bento.
-   Pastel blocks with near-black ink, soft grey sections, Manrope.
+   Swarna — Bento, in pixels.
+   Pastel blocks with near-black ink and soft grey sections. Each card has a
+   still pixel pattern in its own colour (scripts/pixels.mjs draws them), stepped
+   corners, and pixel headings (Jersey 15). Everything smaller is Manrope.
    Light and dark follow the phone. The pastel blocks (and the ink on
    them) are identical in both modes — only the page around them changes.
 
@@ -29,7 +31,7 @@
   --field: #ffffff; /* inputs sit on surface */
   --border: #e6e1ee;
   --text: #17121f;
-  --muted: #6b6478;
+  --muted: #5f586c; /* ≥ 4.5:1 even over the pixels */
   --faint: #a49db1;
   --strong: #17121f; /* selected / filled things on the page */
   --on-strong: #ffffff;
@@ -44,7 +46,7 @@
   --nav-active: #17121f;
   --nav-active-ink: #ffffff;
   --nav-dot: #d9ccf7;
-  --nav-shadow: 0 8px 26px rgba(23, 18, 31, 0.12);
+  --nav-shadow: rgba(23, 18, 31, 0.16);
 
   /* pastel blocks — same in light and dark */
   --ink: #17121f;
@@ -69,10 +71,35 @@
   --ok: #23774a;
   --danger: #c2413b;
 
-  --r-block: 32px;
-  --r-tile: 28px;
-  --r-card: 28px;
-  --r-field: 16px;
+  /* pixel patterns (1 image pixel = 4px on screen, see --px-size-*) */
+  --px-card: url("./assets/pixels/card-corner.png");
+  --px-page: url("./assets/pixels/page-top.png");
+
+  /* stepped corners, in 4px pixels */
+  --step-lg: polygon(
+    0 20px, 4px 20px, 4px 12px, 8px 12px, 8px 8px, 12px 8px, 12px 4px, 20px 4px, 20px 0,
+    calc(100% - 20px) 0, calc(100% - 20px) 4px, calc(100% - 12px) 4px, calc(100% - 12px) 8px,
+    calc(100% - 8px) 8px, calc(100% - 8px) 12px, calc(100% - 4px) 12px, calc(100% - 4px) 20px, 100% 20px,
+    100% calc(100% - 20px), calc(100% - 4px) calc(100% - 20px), calc(100% - 4px) calc(100% - 12px),
+    calc(100% - 8px) calc(100% - 12px), calc(100% - 8px) calc(100% - 8px), calc(100% - 12px) calc(100% - 8px),
+    calc(100% - 12px) calc(100% - 4px), calc(100% - 20px) calc(100% - 4px), calc(100% - 20px) 100%,
+    20px 100%, 20px calc(100% - 4px), 12px calc(100% - 4px), 12px calc(100% - 8px), 8px calc(100% - 8px),
+    8px calc(100% - 12px), 4px calc(100% - 12px), 4px calc(100% - 20px), 0 calc(100% - 20px)
+  );
+  --step-md: polygon(
+    0 12px, 4px 12px, 4px 4px, 12px 4px, 12px 0,
+    calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px,
+    100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%,
+    12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px)
+  );
+  --step-sm: polygon(
+    0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+
+  --font-pixel: "Jersey 15", "Manrope Variable", Manrope, system-ui, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -103,7 +130,7 @@
     --field: #27232f;
     --border: #2a2633;
     --text: #f4f1f8;
-    --muted: #a29bb0;
+    --muted: #b3acc0;
     --faint: #5d566b;
     --strong: #f4f1f8;
     --on-strong: #0f0d13;
@@ -116,7 +143,7 @@
     --nav-active: #d9ccf7;
     --nav-active-ink: #17121f;
     --nav-dot: #17121f;
-    --nav-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    --nav-shadow: rgba(0, 0, 0, 0.55);
 
     --lilac: #9478dc;
     --bleed: #d8607f;
@@ -124,6 +151,9 @@
     --fertile: #b5822a;
     --fertile-soft: rgba(181, 130, 42, 0.26);
     --off-day: #353042;
+
+    --px-card: url("./assets/pixels/card-dark-corner.png");
+    --px-page: url("./assets/pixels/page-dark-top.png");
 
     --ok: #6cc196;
     --danger: #ef8079;
@@ -157,16 +187,13 @@ button {
 
 /* ── Type ── */
 h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-size: 2.35rem;
+  line-height: 1;
   margin: 0;
 }
 h2 {
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-size: 1.6rem;
+  line-height: 1.15;
   margin: 0;
 }
 p {
@@ -179,7 +206,6 @@ a {
 code {
   background: var(--surface-2);
   padding: 0.1em 0.4em;
-  border-radius: 6px;
   font-size: 0.9em;
 }
 strong {
@@ -202,9 +228,6 @@ strong {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--muted);
-}
-.emoji {
-  font-size: 1.05em;
 }
 .accent {
   color: var(--text);
@@ -277,7 +300,6 @@ strong {
   flex: none;
   width: 46px;
   height: 46px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--b-lilac);
@@ -288,7 +310,6 @@ strong {
 
 /* ── Pastel blocks ── */
 .blk {
-  border-radius: var(--r-block);
   padding: 22px 20px 20px;
   color: var(--ink);
   display: flex;
@@ -296,18 +317,22 @@ strong {
   gap: 14px;
 }
 .blk-lilac {
+  --group: var(--b-lilac);
   background: var(--b-lilac);
   --blk-ink: var(--b-lilac-ink);
 }
 .blk-rose {
+  --group: var(--b-rose);
   background: var(--b-rose);
   --blk-ink: var(--b-rose-ink);
 }
 .blk-mint {
+  --group: var(--b-mint);
   background: var(--b-mint);
   --blk-ink: var(--b-mint-ink);
 }
 .blk-butter {
+  --group: var(--b-butter);
   background: var(--b-butter);
   --blk-ink: var(--b-butter-ink);
 }
@@ -319,12 +344,10 @@ strong {
   font-size: 0.82rem;
   font-weight: 700;
   padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(23, 18, 31, 0.08);
+  background: #ffffff;
   color: var(--ink);
 }
 .blk-chip.bleed {
-  background: rgba(178, 61, 99, 0.16);
   color: #7a2440;
 }
 .blk-head {
@@ -334,9 +357,7 @@ strong {
   gap: 8px;
 }
 .big-num {
-  font-size: 4rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  font-size: 5.2rem;
   line-height: 0.9;
 }
 .big-row {
@@ -346,9 +367,7 @@ strong {
   flex-wrap: wrap;
 }
 .blk-title {
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 1.8rem;
 }
 .blk-line {
   font-size: 0.86rem;
@@ -364,7 +383,6 @@ strong {
 .pb {
   flex: 1;
   height: 26px;
-  border-radius: 5px;
   background: rgba(23, 18, 31, 0.14);
 }
 .pb.done {
@@ -383,7 +401,7 @@ strong {
   background: rgba(178, 61, 99, 0.3);
 }
 .pb.bleed {
-  background: rgba(178, 61, 99, 0.55);
+  background: #a8405f;
 }
 .pb.fert {
   background: rgba(201, 138, 30, 0.42);
@@ -400,7 +418,6 @@ strong {
   gap: 12px;
 }
 .tile {
-  border-radius: var(--r-tile);
   padding: 18px;
   color: var(--ink);
   display: flex;
@@ -425,7 +442,6 @@ a.tile-link:active {
 .tile-icon {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   background: #ffffff;
@@ -438,10 +454,8 @@ a.tile-link:active {
   color: var(--blk-ink, var(--muted));
 }
 .tile-value {
-  font-size: 1.3rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: 1.75rem;
+  line-height: 1.05;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -462,7 +476,6 @@ a.tile-link:active {
 /* ── Neutral sections ── */
 .card {
   background: var(--surface);
-  border-radius: var(--r-card);
   padding: 20px;
   color: inherit;
 }
@@ -473,7 +486,7 @@ a.tile-link:active {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--b-lilac);
+  background-color: var(--b-lilac);
   color: var(--ink);
 }
 .card.hint .muted {
@@ -500,7 +513,7 @@ a.tile-link:active {
   align-items: center;
 }
 .card.warn {
-  background: var(--b-butter);
+  background-color: var(--b-butter);
   color: var(--ink);
 }
 .card.warn .muted {
@@ -513,9 +526,7 @@ a.tile-link:active {
   gap: 6px;
 }
 .hero-text {
-  font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 1.85rem;
 }
 
 .section-head {
@@ -531,7 +542,6 @@ a.tile-link:active {
 .icon-btn {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   border: none;
@@ -562,7 +572,6 @@ select {
   color: var(--text);
   background: var(--field);
   border: 1.5px solid transparent;
-  border-radius: var(--r-field);
   padding: 13px 15px;
   width: 100%;
   transition: border-color 0.15s;
@@ -598,7 +607,6 @@ textarea {
   border: none;
   background: var(--surface-2);
   color: var(--text);
-  border-radius: 999px;
   padding: 0 22px;
   min-height: 52px;
   cursor: pointer;
@@ -633,6 +641,11 @@ textarea {
 .btn.bleed {
   background: var(--ink);
   color: #ffffff;
+}
+/* On a neutral card, ink would vanish in dark mode. */
+.card .btn.bleed {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 .btn.danger {
   background: transparent;
@@ -682,10 +695,10 @@ a.btn {
 @keyframes take-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(23, 18, 31, 0.25);
+    box-shadow: inset 0 0 0 0 var(--lilac);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(23, 18, 31, 0);
+    box-shadow: inset 0 0 0 6px var(--lilac);
   }
 }
 .taken-done {
@@ -695,7 +708,6 @@ a.btn {
   gap: 10px;
   min-height: 56px;
   padding: 6px 8px 6px 8px;
-  border-radius: 999px;
   background: #ffffff;
   color: var(--ink);
 }
@@ -708,7 +720,6 @@ a.btn {
 .taken-badge .check {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--ink);
@@ -728,7 +739,6 @@ a.btn {
 .segmented {
   display: flex;
   background: var(--nav-bg);
-  border-radius: 999px;
   padding: 5px;
 }
 .segmented button {
@@ -738,7 +748,6 @@ a.btn {
   color: var(--nav-ink);
   background: none;
   border: none;
-  border-radius: 999px;
   padding: 11px;
   cursor: pointer;
 }
@@ -755,7 +764,6 @@ a.btn {
   gap: 4px;
   background: var(--surface);
   border: 2px solid transparent;
-  border-radius: var(--r-card);
   padding: 20px;
   cursor: pointer;
 }
@@ -785,7 +793,6 @@ a.btn {
   height: 32px;
   flex: none;
   padding: 0;
-  border-radius: 999px;
   background: var(--surface-2);
   border: none;
   position: relative;
@@ -799,9 +806,7 @@ a.btn {
   left: 3px;
   width: 26px;
   height: 26px;
-  border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform 0.2s;
 }
 .switch:checked {
@@ -814,8 +819,8 @@ a.btn {
   outline: none;
 }
 .switch:focus-visible {
-  outline: 2px solid var(--strong);
-  outline-offset: 2px;
+  outline: 3px solid var(--text);
+  outline-offset: -3px;
 }
 
 .row-link {
@@ -865,7 +870,6 @@ a.btn {
   text-align: center;
   color: var(--ink);
   background: var(--b-lilac);
-  border-radius: 24px;
   padding: 18px 0 18px 0.3em;
   user-select: all;
   -webkit-user-select: all;
@@ -881,7 +885,6 @@ a.btn {
   font-size: 0.8rem;
   font-weight: 700;
   padding: 5px 12px;
-  border-radius: 999px;
   background: var(--bg);
   color: var(--text);
 }
@@ -906,18 +909,15 @@ a.btn {
 .login-logo {
   width: 76px;
   height: 76px;
-  border-radius: 24px;
   align-self: center;
 }
 .login-title {
   text-align: center;
-  font-size: 2.3rem;
-  letter-spacing: -0.04em;
+  font-size: 3.2rem;
 }
 .splash-logo {
   width: 88px;
   height: 88px;
-  border-radius: 26px;
   animation: pulse 1.6s ease-in-out infinite;
 }
 @keyframes pulse {
@@ -940,9 +940,16 @@ a.btn {
   gap: 2px;
   width: min(336px, calc(100% - 32px));
   padding: 5px;
-  border-radius: 999px;
+  /* The stepped shape is drawn behind (::before), so the shadow isn't cut off. */
+  filter: drop-shadow(0 4px 8px var(--nav-shadow));
+}
+.tabbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--nav-bg);
-  box-shadow: var(--nav-shadow);
+  clip-path: var(--step-md);
 }
 .tabbar a {
   display: flex;
@@ -951,7 +958,6 @@ a.btn {
   gap: 6px;
   height: 46px;
   padding: 0 6px;
-  border-radius: 999px;
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--nav-ink);
@@ -988,7 +994,6 @@ a.btn {
   font-size: 0.8rem;
   font-weight: 700;
   padding: 7px 14px;
-  border-radius: 999px;
   animation: offline-in 0.2s ease-out;
 }
 @keyframes offline-in {
@@ -1014,9 +1019,7 @@ a.btn {
   color: var(--on-primary);
   background: var(--primary);
   border: none;
-  border-radius: 999px;
   padding: 16px;
-  box-shadow: var(--nav-shadow);
   cursor: pointer;
 }
 
@@ -1038,7 +1041,6 @@ a.btn {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
   background: var(--b-lilac);
   color: var(--ink);
   font-weight: 800;
@@ -1061,7 +1063,6 @@ a.btn {
   align-items: center;
   gap: 24px;
   background: var(--bg);
-  border-radius: var(--r-field);
   padding: 12px 14px;
   max-width: 260px;
   border: 1.5px solid var(--strong);
@@ -1069,7 +1070,6 @@ a.btn {
 }
 .mock-bar {
   background: var(--bg);
-  border-radius: 12px;
   padding: 8px 12px;
   font-size: 0.85rem;
   color: var(--muted);
@@ -1089,7 +1089,6 @@ a.btn {
 .mock-home img {
   width: 56px;
   height: 56px;
-  border-radius: 14px;
 }
 
 /* ── Pill strip (tap to mark past pills) ── */
@@ -1104,7 +1103,6 @@ a.btn {
   padding: 0;
   font-size: 0.8rem;
   font-weight: 800;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   border: none;
@@ -1124,25 +1122,22 @@ a.btn {
 .pill.missed {
   background: var(--bg);
   color: var(--danger);
-  box-shadow: inset 0 0 0 2px var(--danger);
+  box-shadow: inset 0 0 0 4px var(--danger);
 }
 .pill.today {
   background: var(--b-lilac);
   color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--ink);
 }
-/* Today gets a ring outside the cell, whatever its state (taken, not yet, …). */
+/* Today gets a lilac frame, whatever its state (taken, not yet, …). */
 .pill.is-today {
-  outline: 2px solid var(--strong);
-  outline-offset: 2px;
+  box-shadow: inset 0 0 0 4px var(--lilac);
 }
 .pill.off {
   background: var(--off-day);
   transform: scale(0.6);
 }
 .pill.off.bleed {
-  background: var(--b-rose);
-  box-shadow: none;
+  background: #dc8ba4;
 }
 
 .legend {
@@ -1157,6 +1152,9 @@ a.btn {
   align-items: center;
   gap: 6px;
 }
+.legend .pill.missed {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
 .legend .pill {
   display: inline-block;
   width: 12px;
@@ -1170,8 +1168,7 @@ a.btn {
   gap: 8px;
 }
 .period-day {
-  font-size: 1.4rem;
-  font-weight: 800;
+  font-size: 1.85rem;
   color: var(--bleed);
 }
 .day-log {
@@ -1188,7 +1185,7 @@ a.btn {
   padding: 0 4px; /* lines up with the other page titles */
 }
 .cal-head h1 {
-  font-size: clamp(1.1rem, 5vw, 1.6rem);
+  font-size: clamp(1.4rem, 7.4vw, 2.1rem);
   white-space: nowrap;
   min-width: 0;
   overflow: hidden;
@@ -1196,7 +1193,6 @@ a.btn {
 }
 /* The year is quieter than the month: the eye lands on "November". */
 .cal-year {
-  font-weight: 500;
   color: var(--muted);
 }
 .cal-head .m-short {
@@ -1228,7 +1224,6 @@ a.btn {
   padding: 0 11px;
   margin-right: 2px;
   border: none;
-  border-radius: 999px;
   background: var(--strong);
   color: var(--on-strong);
   cursor: pointer;
@@ -1240,11 +1235,14 @@ a.btn {
   background: var(--surface);
 }
 .cal-card {
-  padding: 14px 10px 16px;
+  padding: 14px 10px 18px;
+}
+.cal-card .legend {
+  padding: 0 8px;
 }
 .cal {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr)); /* never wider than the card */
   gap: 4px;
 }
 .cal-wd {
@@ -1262,13 +1260,13 @@ a.btn {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-size: 0.95rem;
+  line-height: 1.15;
   font-weight: 700;
   color: var(--text);
   background: none;
-  border: 1.5px solid transparent;
-  border-radius: 50%;
+  border: 3px solid transparent;
   cursor: pointer;
 }
 /* Days outside the month: muted text (≥ 5:1) and no fills, instead of fading
@@ -1300,27 +1298,35 @@ a.btn {
   border-color: var(--fertile);
 }
 .cal-day.predicted {
-  border: 1.5px dashed var(--bleed);
+  border-color: var(--bleed);
   background: var(--bleed-soft);
 }
 .cal-day.bleed {
   background: var(--bleed);
+  border-color: transparent;
   color: var(--ink); /* ink on rose ≈ 5:1; white was ~3.7:1 */
 }
-.cal-day.today span {
+/* Today: the number sits in a solid ink block, so the day keeps its own colour around it. */
+.cal-day.today > span:first-child {
+  padding: 1px 5px;
   font-weight: 800;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+  background: var(--strong);
+  color: var(--on-strong);
+}
+.cal-day.bleed.today > span:first-child {
+  background: var(--ink);
+  color: #ffffff;
 }
 .cal-day.selected {
-  box-shadow: 0 0 0 2px var(--strong);
+  border-color: var(--strong);
+}
+.cal-day.bleed.selected {
+  border-color: var(--ink);
 }
 .dot {
   display: inline-block;
   width: 5px;
   height: 5px;
-  border-radius: 50%;
   background: var(--faint);
 }
 .dot.taken {
@@ -1350,7 +1356,6 @@ a.btn {
   display: inline-block;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--strong);
 }
 .legend .log-mark {
@@ -1364,20 +1369,19 @@ a.btn {
   display: inline-block;
   width: 13px;
   height: 13px;
-  border-radius: 50%;
 }
 .sw.bleed {
   background: var(--bleed);
 }
 .sw.predicted {
-  border: 1.5px dashed var(--bleed);
+  border: 2px solid var(--bleed);
   background: var(--bleed-soft);
 }
 .sw.fertile {
   background: var(--fertile-soft);
 }
 .sw.ovulation {
-  border: 1.5px solid var(--fertile);
+  border: 2px solid var(--fertile);
 }
 .sw.off {
   background: var(--off-day);
@@ -1391,9 +1395,7 @@ a.btn {
   gap: 8px;
 }
 .stat {
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 2.2rem;
 }
 .history {
   padding: 4px 20px;
@@ -1458,14 +1460,13 @@ a.history-row:active {
   min-width: 0;
 }
 .sheet-head h2 {
-  font-size: 1.35rem;
+  font-size: 1.9rem;
 }
 .sheet-head .btn.link {
   text-decoration: none;
   background: var(--primary);
   color: var(--on-primary);
   padding: 10px 18px;
-  border-radius: 999px;
 }
 .sheet-body {
   flex: 1;
@@ -1479,18 +1480,28 @@ a.history-row:active {
 .sheet-body.stack {
   gap: 10px;
 }
-/* Each topic is its own soft card; chips sit on the page colour inside it. */
+/* Each topic is its own card; the pastel ones are the same in light and dark. */
 .sheet-body .group {
   background: var(--surface);
-  border-radius: 24px;
   padding: 14px 14px 16px;
 }
 .sheet-body input,
 .sheet-body textarea {
   background: var(--field);
 }
+.sheet-body .group[class*="blk-"] {
+  background-color: var(--group);
+  color: var(--ink);
+}
+.group[class*="blk-"] .group-title {
+  color: var(--ink);
+}
+.group[class*="blk-"] .muted {
+  color: var(--blk-ink);
+}
 .sheet-body .tap-chip {
-  background: var(--bg);
+  background: #ffffff;
+  color: var(--ink);
 }
 .group {
   display: flex;
@@ -1502,30 +1513,22 @@ a.history-row:active {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 8px;
-  font-weight: 800;
+  font-weight: 400;
   color: var(--text);
-  font-size: 1rem;
-}
-.group-icon {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: var(--blk-ink);
+  font-size: 1.5rem;
+  font-family: var(--font-pixel);
+  line-height: 1.1;
 }
 .group-count {
   margin-left: auto;
   min-width: 24px;
   height: 24px;
   padding: 0 7px;
-  border-radius: 999px;
   display: grid;
   place-items: center;
   font-size: 0.78rem;
   font-weight: 800;
-  background: var(--b-lilac);
+  background: #ffffff;
   color: var(--ink);
 }
 .chip-row {
@@ -1539,7 +1542,6 @@ a.history-row:active {
   color: var(--text);
   background: var(--surface);
   border: none;
-  border-radius: 999px;
   padding: 10px 16px;
   min-height: 44px;
   cursor: pointer;
@@ -1551,12 +1553,10 @@ a.history-row:active {
 .tap-chip:active {
   transform: scale(0.96);
 }
-/* Picked = lilac with an ink ring (the ring is the cue that isn't colour). */
-.sheet-body .tap-chip.on,
-.tap-chip.on {
-  background: var(--b-lilac);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--ink);
+/* Picked = solid ink: light and dark swap, so it doesn't rely on colour. */
+.sheet-body .tap-chip.on {
+  background: var(--ink);
+  color: #ffffff;
 }
 /* Energy: four rising bars, the first N filled (a little signal meter). */
 .tap-chip .meter {
@@ -1569,7 +1569,6 @@ a.history-row:active {
 }
 .tap-chip .meter i {
   width: 3px;
-  border-radius: 2px;
   background: currentColor;
   opacity: 0.25;
 }
@@ -1596,7 +1595,6 @@ a.history-row:active {
 .tap-chip .meter.drops i {
   width: 6px;
   height: 8px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
   background: var(--bleed);
   opacity: 0.25;
 }
@@ -1611,7 +1609,6 @@ a.history-row:active {
   gap: 12px;
 }
 .tile-stat {
-  border-radius: 24px;
   padding: 16px;
   color: var(--ink);
   display: flex;
@@ -1641,27 +1638,27 @@ a.history-row:active {
   opacity: 0.85;
 }
 .tile-stat:nth-child(1) {
-  background: var(--b-lilac);
+  background-color: var(--b-lilac);
   --blk-ink: var(--b-lilac-ink);
 }
 .tile-stat:nth-child(2) {
-  background: var(--b-rose);
+  background-color: var(--b-rose);
   --blk-ink: var(--b-rose-ink);
 }
 .tile-stat:nth-child(3) {
-  background: var(--b-mint);
+  background-color: var(--b-mint);
   --blk-ink: var(--b-mint-ink);
 }
 .tile-stat:nth-child(4) {
-  background: var(--b-butter);
+  background-color: var(--b-butter);
   --blk-ink: var(--b-butter-ink);
 }
 .tile-stat .stat {
-  font-size: 1.6rem;
-  line-height: 1.15;
+  font-size: 2.2rem;
+  line-height: 1;
 }
 .tile-stat .stat.word {
-  font-size: 1.2rem; /* "Fairly regular" fits a half-width tile */
+  font-size: 1.65rem; /* "Fairly regular" fits a half-width tile */
 }
 .tile-stat .muted {
   color: var(--blk-ink);
@@ -1732,16 +1729,13 @@ a.history-row:active {
 }
 .sw.chart-lilac {
   background: var(--lilac);
-  border-radius: 4px;
 }
 .sw.chart-bleed {
   background: var(--bleed);
-  border-radius: 4px;
 }
 .sw.chart-avg {
   height: 0;
   border-top: 2px dashed var(--muted);
-  border-radius: 0;
 }
 .table {
   width: 100%;
@@ -1774,7 +1768,7 @@ details[open] summary {
 
 /* ── Welcome ── */
 .card.welcome {
-  background: var(--b-lilac);
+  background-color: var(--b-lilac);
   color: var(--ink);
 }
 .card.welcome a {
@@ -1799,18 +1793,12 @@ details[open] summary {
 
 /* Exercise types: a lighter second row tucked under "Exercise". */
 .sheet-body .sub-row {
-  margin-top: -12px;
+  margin-top: -2px;
 }
 .sub-row .tap-chip {
   font-size: 0.85rem;
   min-height: 40px;
   padding: 8px 14px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--surface);
-}
-.sub-row .tap-chip.on {
-  background: var(--primary);
-  box-shadow: none;
 }
 
 .tiny {
@@ -1834,16 +1822,14 @@ details[open] summary {
   width: 100%;
   max-width: 460px;
   background: var(--surface);
-  border-radius: var(--r-card);
   padding: 24px 20px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.25);
   animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .confirm-sheet h2 {
-  font-size: 1.2rem;
+  font-size: 1.7rem;
 }
 .confirm-actions {
   display: flex;
@@ -1887,18 +1873,15 @@ details[open] summary {
   gap: 12px;
   min-height: 52px;
   padding: 6px 6px 6px 20px;
-  border-radius: 999px;
   background: var(--strong);
   color: var(--on-strong);
   font-weight: 700;
   font-size: 0.95rem;
-  box-shadow: var(--nav-shadow);
   animation: sheet-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .snack-undo {
   font: inherit;
   border: none;
-  border-radius: 999px;
   min-height: 40px;
   padding: 0 16px;
   background: var(--b-lilac);
@@ -1909,12 +1892,6 @@ details[open] summary {
   .snack {
     animation: none;
   }
-}
-
-/* Keyboard focus on calendar days (arrow keys move it). */
-.cal-day:focus-visible {
-  outline: 2.5px solid var(--lilac);
-  outline-offset: 2px;
 }
 
 /* ── Polish (UI refresh 2026-12) ── */
@@ -1928,16 +1905,6 @@ details[open] summary {
   50% {
     opacity: 0.6;
   }
-}
-
-/* Settings: section names as small quiet labels, like a phone's own settings. */
-.settings > .card > h2:first-child,
-.settings > form.card > h2:first-child {
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 /* Stats tiles: labels start with a capital ("Avg bleed"). */
@@ -1957,14 +1924,6 @@ details[open] summary {
   outline-offset: 2px;
 }
 
-/* Dark mode: a hairline so grey cards don't melt into the page. */
-@media (prefers-color-scheme: dark) {
-  .card,
-  .sheet-body .group {
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .blk.skeleton {
     animation: none;
@@ -1973,4 +1932,197 @@ details[open] summary {
   .tabbar a {
     transition: none;
   }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Pixels: patterns, stepped corners, heading font.
+   ════════════════════════════════════════════════════════════════ */
+
+h1,
+h2,
+.big-num,
+.blk-title,
+.tile-value,
+.hero-text,
+.period-day,
+.stat {
+  font-family: var(--font-pixel);
+  font-weight: 400; /* Jersey 15 has one weight; never fake a bolder one */
+  letter-spacing: 0.01em;
+}
+.group-title .small {
+  font-family: "Manrope Variable", Manrope, system-ui, sans-serif;
+}
+.px-icon {
+  flex: none;
+  display: block;
+}
+.tile-value .px-icon {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.chip .px-icon,
+.tap-chip .px-icon {
+  display: inline-block;
+  vertical-align: -5px;
+  margin-right: 4px;
+}
+.chip .px-icon {
+  vertical-align: -3px;
+}
+
+/* Patterns. The images hold one dot per 4px pixel and are blown up crisply. */
+body,
+.sheet {
+  background: var(--bg) var(--px-page) top left / 384px 128px repeat-x;
+  image-rendering: pixelated;
+}
+img {
+  image-rendering: auto;
+}
+.card,
+.tile,
+.sheet-body .group,
+.confirm-sheet {
+  background-image: var(--px-card);
+  background-position: right top;
+  background-size: 144px 112px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.tile.blk-lilac,
+.group.blk-lilac,
+.card.hint,
+.card.welcome {
+  background-image: url("./assets/pixels/lilac-corner.png");
+}
+.tile.blk-rose,
+.group.blk-rose {
+  background-image: url("./assets/pixels/rose-corner.png");
+}
+.tile.blk-mint,
+.group.blk-mint {
+  background-image: url("./assets/pixels/mint-corner.png");
+}
+.tile.blk-butter,
+.group.blk-butter,
+.card.warn {
+  background-image: url("./assets/pixels/butter-corner.png");
+}
+.blk.blk-lilac {
+  background-image: url("./assets/pixels/lilac-rise.png");
+  background-position: left bottom;
+  background-size: 384px 160px;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+.tile-stat {
+  background-position: left bottom;
+  background-size: 384px 48px;
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+.tile-stat:nth-child(1) {
+  background-image: url("./assets/pixels/lilac-low.png");
+}
+.tile-stat:nth-child(2) {
+  background-image: url("./assets/pixels/rose-low.png");
+}
+.tile-stat:nth-child(3) {
+  background-image: url("./assets/pixels/mint-low.png");
+}
+.tile-stat:nth-child(4) {
+  background-image: url("./assets/pixels/butter-low.png");
+}
+
+/* Stepped corners: large on cards, medium on buttons, small on little things. */
+.blk,
+.card,
+.tile,
+.tile-stat,
+.confirm-sheet,
+.sheet-body .group {
+  clip-path: var(--step-lg);
+}
+.card.tiles {
+  clip-path: none;
+}
+.btn:not(.link),
+.sheet-head .btn.link,
+.tabbar a.active,
+.segmented,
+.avatar,
+.taken-done,
+.snack,
+.toast,
+.offline-bar,
+.invite-code {
+  clip-path: var(--step-md);
+}
+.segmented button.on,
+.choice,
+.switch,
+.icon-btn,
+.tile-icon,
+.taken-badge .check,
+.blk-chip,
+.chip,
+.tap-chip,
+.group-count,
+.today-btn,
+.snack-undo,
+.step-num,
+.mock-bar,
+.mock-home img,
+.login-logo,
+.splash-logo,
+.pill,
+.cal-day,
+input:not([type="checkbox"]),
+textarea,
+select {
+  clip-path: var(--step-sm);
+}
+.legend .pill {
+  clip-path: none;
+}
+
+/* A clipped shape also cuts off an outline around it, so keyboard focus is
+   drawn inside the edge, in the element's own text colour. */
+:where(
+    .btn:not(.link),
+    .sheet-head .btn.link,
+    .tabbar a,
+    .segmented button,
+    .avatar,
+    .choice,
+    .icon-btn,
+    .tap-chip,
+    .today-btn,
+    .snack-undo,
+    .pill,
+    .cal-day,
+    a.tile-link
+  ):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -7px;
+}
+
+/* Stats: pills taken, one block per pill in the pack. */
+.pack-taken {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pillbar {
+  display: flex;
+  gap: 3px;
+}
+.pillbar i {
+  flex: 1;
+  height: 12px;
+  background: var(--off-day);
+}
+.pillbar i.on {
+  background: var(--lilac);
 }

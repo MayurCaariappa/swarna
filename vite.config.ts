@@ -14,32 +14,29 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    // Start downloading Manrope with the page itself (not after the CSS asks for
-    // it), so the first paint already uses it — no font flash on refresh.
+    // Start downloading the fonts with the page itself (not after the CSS asks
+    // for them), so the first paint already uses them — no font flash on refresh.
     {
-      name: "preload-manrope",
+      name: "preload-fonts",
       apply: "build",
       transformIndexHtml: {
         order: "post",
         handler(_html, ctx) {
-          const font = Object.keys(ctx.bundle ?? {}).find((f) =>
-            /manrope-latin-wght-normal.*\.woff2$/.test(f),
-          );
-          return font
-            ? [
-                {
-                  tag: "link",
-                  attrs: {
-                    rel: "preload",
-                    href: `/${font}`,
-                    as: "font",
-                    type: "font/woff2",
-                    crossorigin: "",
-                  },
-                  injectTo: "head-prepend",
-                },
-              ]
-            : [];
+          return Object.keys(ctx.bundle ?? {})
+            .filter((f) =>
+              /(manrope-latin-wght|jersey-15-latin-400)-normal.*\.woff2$/.test(f),
+            )
+            .map((f) => ({
+              tag: "link",
+              attrs: {
+                rel: "preload",
+                href: `/${f}`,
+                as: "font",
+                type: "font/woff2",
+                crossorigin: "",
+              },
+              injectTo: "head-prepend" as const,
+            }));
         },
       },
     },

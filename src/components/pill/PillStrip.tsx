@@ -2,6 +2,7 @@ import { format, parseISO } from "date-fns";
 import type { PillLogRow } from "../../data/db";
 import { setPillTaken } from "../../data/actions";
 import type { StripDay } from "../../lib/pill";
+import { PixelIcon } from "../ui/PixelIcon";
 import { useToast } from "../ui/Toast";
 
 interface Props {
@@ -41,7 +42,11 @@ export default function PillStrip({ ownerId, days, logs, today }: Props) {
               );
             }}
           >
-            {state === "taken" ? "✓" : d.kind === "active" ? d.number : ""}
+            {state === "taken" ? (
+              <PixelIcon name="check" />
+            ) : d.kind === "active" ? (
+              d.number
+            ) : null}
           </button>
         );
       })}

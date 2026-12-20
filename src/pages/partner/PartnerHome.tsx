@@ -1,11 +1,11 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
-import { ChevronRight, Droplet, Pill } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import Disclaimer from "../../components/Disclaimer";
 import WelcomeCard from "../../components/WelcomeCard";
 import LogSummary from "../../components/log/LogSummary";
 import PackBars, { type BarState } from "../../components/ui/PackBars";
+import { PixelIcon } from "../../components/ui/PixelIcon";
 import PageHeader from "../../components/ui/PageHeader";
 import { greeting } from "../../lib/greeting";
 import { cycleDay, naturalPeriods, periodOn, predict } from "../../lib/cycle";
@@ -252,9 +252,9 @@ export default function PartnerHome() {
               aria-label={`Next bleed: ${nextValue}${bleeding ? "" : `, about ${format(next.start, "d MMMM")} to ${format(next.end, "d MMMM")}`}. Open in calendar`}
             >
               <div className="tile-icon">
-                <Droplet size={18} />
+                <PixelIcon name="drop" size={24} />
               </div>
-              <ChevronRight className="tile-go" size={18} aria-hidden />
+              <PixelIcon name="right" size={16} className="tile-go" />
               <p className="tile-label">Next bleed</p>
               <p className="tile-value">{nextValue}</p>
               {!bleeding && (
@@ -271,9 +271,9 @@ export default function PartnerHome() {
               aria-label={`Pill today: ${takenToday ? `taken${takenTime ? ` at ${format(parseISO(takenTime), "HH:mm")}` : ""}` : "not taken yet"}. Open in calendar`}
             >
               <div className="tile-icon">
-                <Pill size={18} />
+                <PixelIcon name="pill" size={24} />
               </div>
-              <ChevronRight className="tile-go" size={18} aria-hidden />
+              <PixelIcon name="right" size={16} className="tile-go" />
               <p className="tile-label">Pill today</p>
               <p className="tile-value">{takenToday ? "Taken ✓" : "Not taken yet"}</p>
               {takenToday && takenTime && (

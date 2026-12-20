@@ -1,5 +1,5 @@
+import { PixelIcon } from "../../components/ui/PixelIcon";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import CycleChart from "../../components/stats/CycleChart";
 import { cycleLengths } from "../../lib/cycle";
@@ -155,7 +155,7 @@ export default function PartnerHistory() {
                 </div>
                 <span className="history-len">
                   {p.end_date ? `${len(p.start_date, p.end_date)} d` : "…"}
-                  <ChevronRight size={16} aria-hidden />
+                  <PixelIcon name="right" size={16} />
                 </span>
               </Link>
             );

@@ -168,21 +168,29 @@ export default function Stats() {
         <section className="card stack">
           <h2>Pills taken</h2>
           {adherence.map((a) => (
-            <div key={a.packStart} className="row-between small">
-              <span>
-                {a.current
-                  ? "This pack"
-                  : `Pack from ${format(parseISO(a.packStart), "d MMM")}`}
-              </span>
-              <span>
-                {a.taken} of {a.due}
-                {a.due > 0 && (
-                  <span className="muted">
-                    {" "}
-                    · {Math.round((a.taken / a.due) * 100)}%
-                  </span>
-                )}
-              </span>
+            <div key={a.packStart} className="pack-taken">
+              <div className="row-between small">
+                <span>
+                  {a.current
+                    ? "This pack"
+                    : `Pack from ${format(parseISO(a.packStart), "d MMM")}`}
+                </span>
+                <span>
+                  {a.taken} of {a.due}
+                  {a.due > 0 && (
+                    <span className="muted">
+                      {" "}
+                      · {Math.round((a.taken / a.due) * 100)}%
+                    </span>
+                  )}
+                </span>
+              </div>
+              {/* One block per pill in the pack, filled up to the number taken. */}
+              <div className="pillbar" aria-hidden>
+                {Array.from({ length: tracking?.active_days ?? 0 }, (_, i) => (
+                  <i key={i} className={i < a.taken ? "on" : ""} />
+                ))}
+              </div>
             </div>
           ))}
         </section>

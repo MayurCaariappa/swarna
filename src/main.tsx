@@ -7,6 +7,7 @@ import { ConfirmProvider } from "./components/ui/Confirm";
 import { ToastProvider } from "./components/ui/Toast";
 import { captureInstallPrompt } from "./lib/platform";
 import "@fontsource-variable/manrope";
+import "@fontsource/jersey-15";
 import "./index.css";
 
 captureInstallPrompt();

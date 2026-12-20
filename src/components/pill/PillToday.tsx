@@ -1,5 +1,4 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { Check, ChevronLeft, ChevronRight, CircleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { setPillTaken } from "../../data/actions";
@@ -16,6 +15,7 @@ import {
   type PackConfig,
 } from "../../lib/pill";
 import PackBars, { type BarState } from "../ui/PackBars";
+import { PixelIcon } from "../ui/PixelIcon";
 import PillStrip, { StripLegend } from "./PillStrip";
 
 const day = (d: Date) => format(d, "EEE d MMM");
@@ -177,7 +177,7 @@ export default function PillToday({
             <div className="taken-done">
               <span className="taken-badge">
                 <span className="check">
-                  <Check size={18} strokeWidth={3} />
+                  <PixelIcon name="check" size={24} />
                 </span>
                 Taken
                 {takenToday.taken_at &&
@@ -195,7 +195,7 @@ export default function PillToday({
               className={`btn ink take${fromReminder ? " pulse" : ""}`}
               onClick={() => setPillTaken(ownerId, today, true)}
             >
-              <Check size={19} strokeWidth={2.8} /> Mark taken
+              <PixelIcon name="check" size={24} /> Mark taken
             </button>
           ))}
       </section>
@@ -225,7 +225,7 @@ export default function PillToday({
               onClick={() => setOffset((o) => o - 1)}
               aria-label="Previous pack"
             >
-              <ChevronLeft size={18} />
+              <PixelIcon name="left" size={16} />
             </button>
             <button
               className="icon-btn"
@@ -233,7 +233,7 @@ export default function PillToday({
               onClick={() => setOffset((o) => o + 1)}
               aria-label="Next pack"
             >
-              <ChevronRight size={18} />
+              <PixelIcon name="right" size={16} />
             </button>
           </div>
         </div>
@@ -247,7 +247,7 @@ export default function PillToday({
 
         {offset === 0 && missed > 0 && (
           <p className="note-inline">
-            <CircleAlert size={16} />
+            <PixelIcon name="alert" size={16} />
             <span>
               {missed === 1 ? "1 pill isn't" : `${missed} pills aren't`} marked.
               Tap it if you took it. If you missed one, check your pack leaflet

@@ -3,7 +3,6 @@ import {
   energyLabel,
   exerciseLabel,
   flowLabel,
-  moodLabel,
   sexLabel,
   symptomLabel,
 } from "./dailyLog";
@@ -14,8 +13,6 @@ describe("daily log labels", () => {
     expect(flowLabel(null)).toBeNull();
     expect(symptomLabel("tender_breasts")).toBe("Tender breasts");
     expect(symptomLabel("custom")).toBe("custom");
-    expect(moodLabel("calm")).toBe("😌 Calm");
-    expect(moodLabel(null)).toBeNull();
     expect(energyLabel(3)).toBe("Good");
     expect(energyLabel(null)).toBeNull();
     expect(sexLabel("protected")).toBe("Protected");

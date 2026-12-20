@@ -1,8 +1,8 @@
 import { format, parseISO } from "date-fns";
-import { ChevronRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { PixelIcon } from "./ui/PixelIcon";
 
 /**
  * Today: "Invite your partner" until she links someone. Shows "code pending"
@@ -60,7 +60,7 @@ export default function InviteHint({ ownerId }: { ownerId: string }) {
               : "Share only what you choose"}
           </span>
         </span>
-        <ChevronRight size={18} />
+        <PixelIcon name="right" size={16} />
       </Link>
       <button
         className="icon-btn hint-close"
@@ -74,7 +74,7 @@ export default function InviteHint({ ownerId }: { ownerId: string }) {
           }
         }}
       >
-        <X size={16} />
+        <PixelIcon name="close" size={14} />
       </button>
     </div>
   );

@@ -1,16 +1,4 @@
 import { format, parseISO } from "date-fns";
-import {
-  Activity,
-  Droplet,
-  Droplets,
-  Dumbbell,
-  Heart,
-  NotebookPen,
-  Scale,
-  Smile,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { saveDailyLog } from "../../data/actions";
 import { EMPTY_DAILY_LOG, type DailyLogFields } from "../../data/db";
@@ -25,6 +13,7 @@ import {
   SEX,
   SYMPTOMS,
 } from "../../lib/dailyLog";
+import { MoodFace, PixelIcon, type PixelIconName } from "../ui/PixelIcon";
 
 interface Props {
   ownerId: string;
@@ -141,7 +130,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
       </div>
 
       <div className="sheet-body stack">
-        <Group title="Flow" icon={Droplet} tone="rose" count={log.flow ? 1 : 0}>
+        <Group title="Flow" icon="drop" tone="rose" count={log.flow ? 1 : 0}>
           {FLOWS.map((o) => (
             <Chip
               key={o.value}
@@ -161,7 +150,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Symptoms" icon={Activity} count={log.symptoms.length}>
+        <Group title="Symptoms" icon="pulse" count={log.symptoms.length}>
           {SYMPTOMS.map((o) => (
             <Chip
               key={o.value}
@@ -173,19 +162,19 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Mood" icon={Smile} tone="butter" count={log.mood ? 1 : 0}>
+        <Group title="Mood" icon="smile" tone="butter" count={log.mood ? 1 : 0}>
           {MOODS.map((o) => (
             <Chip
               key={o.value}
               on={log.mood === o.value}
               onClick={() => pick("mood", o.value)}
             >
-              <span className="emoji">{o.emoji}</span> {o.label}
+              <MoodFace mood={o.value} /> {o.label}
             </Chip>
           ))}
         </Group>
 
-        <Group title="Energy" icon={Zap} tone="mint" count={log.energy ? 1 : 0}>
+        <Group title="Energy" icon="bolt" tone="mint" count={log.energy ? 1 : 0}>
           {ENERGY.map((o) => (
             <Chip
               key={o.value}
@@ -204,7 +193,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
 
         <Group
           title="Exercise"
-          icon={Dumbbell}
+          icon="dumbbell"
           tone="mint"
           count={(log.exercise ? 1 : 0) + log.exercise_types.length}
           extra={
@@ -237,7 +226,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
         <Group
           title="Discharge"
           hint="Private — never shared"
-          icon={Droplets}
+          icon="drops"
           count={log.discharge ? 1 : 0}
         >
           {DISCHARGE.map((o) => (
@@ -251,7 +240,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
           ))}
         </Group>
 
-        <Group title="Sex" icon={Heart} tone="rose" count={log.sex ? 1 : 0}>
+        <Group title="Sex" icon="heart" tone="rose" count={log.sex ? 1 : 0}>
           {SEX.map((o) => (
             <Chip
               key={o.value}
@@ -265,7 +254,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
 
         <label className="group">
           <span className="group-title">
-            <GroupIcon icon={Scale} />
+            <PixelIcon name="scale" size={24} />
             Weight <span className="muted small">(kg · private)</span>
           </span>
           <input
@@ -296,7 +285,7 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
 
         <label className="group">
           <span className="group-title">
-            <GroupIcon icon={NotebookPen} />
+            <PixelIcon name="note" size={24} />
             Notes
           </span>
           <textarea
@@ -321,36 +310,28 @@ export default function DailyLogSheet({ ownerId, date, onClose }: Props) {
 
 type Tone = "lilac" | "rose" | "mint" | "butter";
 
-function GroupIcon({ icon: Icon, tone = "lilac" }: { icon: LucideIcon; tone?: Tone }) {
-  return (
-    <span className={`group-icon blk-${tone}`} aria-hidden>
-      <Icon size={16} strokeWidth={2.2} />
-    </span>
-  );
-}
-
-/** One topic of the log in its own card: icon, title, how many are picked. */
+/** One topic of the log in its own coloured card: icon, title, how many are picked. */
 function Group({
   title,
   hint,
   icon,
-  tone,
+  tone = "lilac",
   count = 0,
   extra,
   children,
 }: {
   title: string;
   hint?: string;
-  icon: LucideIcon;
+  icon: PixelIconName;
   tone?: Tone;
   count?: number;
   extra?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="group">
+    <div className={`group blk-${tone}`}>
       <p className="group-title">
-        <GroupIcon icon={icon} tone={tone} />
+        <PixelIcon name={icon} size={24} />
         {title} {hint && <span className="muted small">({hint})</span>}
         {count > 0 && (
           <span className="group-count" aria-label={`${count} selected`}>

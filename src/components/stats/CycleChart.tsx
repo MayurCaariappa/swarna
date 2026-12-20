@@ -71,13 +71,13 @@ export default function CycleChart({
           const x = PAD.left + slot * i + (slot - barW) / 2;
           const bleed = Math.min(c.bleed ?? 0, c.length);
           const gap = bleed > 0 ? 2 : 0;
-          const r = Math.min(4, barW / 2);
+          const r = Math.min(3, barW / 2);
           return (
             <g key={c.start} className={i === sel ? "bar on" : "bar"}>
-              {/* rest of cycle: rounded at the top */}
+              {/* rest of cycle: stepped corners at the top */}
               <path
                 className="fill-lilac"
-                d={roundedTop(
+                d={steppedTop(
                   x,
                   y(c.length),
                   barW,
@@ -155,8 +155,9 @@ export default function CycleChart({
   );
 }
 
-function roundedTop(x: number, y: number, w: number, h: number, r: number) {
+/** A bar whose top corners are cut in one pixel step, like the cards. */
+function steppedTop(x: number, y: number, w: number, h: number, r: number) {
   if (h <= 0) return "";
-  const rr = Math.min(r, h);
-  return `M${x},${y + h} V${y + rr} Q${x},${y} ${x + rr},${y} H${x + w - rr} Q${x + w},${y} ${x + w},${y + rr} V${y + h} Z`;
+  const s = Math.min(r, h);
+  return `M${x},${y + h} V${y + s} H${x + s} V${y} H${x + w - s} V${y + s} H${x + w} V${y + h} Z`;
 }

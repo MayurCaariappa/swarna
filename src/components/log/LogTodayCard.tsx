@@ -1,8 +1,8 @@
-import { PenLine } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { hasContent, useDailyLog } from "../../data/hooks";
 import { MOODS } from "../../lib/dailyLog";
+import { MoodFace, PixelIcon } from "../ui/PixelIcon";
 import DailyLogSheet from "./DailyLogSheet";
 
 /** Today tile: how she feels, one tap into the daily log. */
@@ -17,11 +17,17 @@ export default function LogTodayCard({
   const [open, setOpen] = useState(false);
   const logged = log && !log.deleted && hasContent(log);
 
-  let value = "How are you?";
+  let value: ReactNode = "How are you?";
   let note = "";
   if (logged) {
     const mood = MOODS.find((m) => m.value === log.mood);
-    value = mood ? `${mood.emoji} ${mood.label}` : "Logged ✓";
+    value = mood ? (
+      <>
+        <MoodFace mood={mood.value} /> {mood.label}
+      </>
+    ) : (
+      "Logged ✓"
+    );
     const n = log.symptoms.length;
     note = n ? `${n} symptom${n === 1 ? "" : "s"}` : log.flow ? `${log.flow[0].toUpperCase()}${log.flow.slice(1)} flow` : "";
   }
@@ -30,7 +36,7 @@ export default function LogTodayCard({
     <>
       <section className="tile blk-mint" aria-label="Today's log">
         <div className="tile-icon">
-          <PenLine size={18} />
+          <PixelIcon name="pen" size={24} />
         </div>
         <p className="tile-label">Today</p>
         <p className="tile-value">{value}</p>

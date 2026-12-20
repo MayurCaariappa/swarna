@@ -137,7 +137,7 @@ describe("Calendar", () => {
     await putTracking({ mode: "natural" });
     await putLog("2026-11-10", { mood: "calm" });
     renderScreen(<Calendar />, "/calendar");
-    expect(await screen.findByText("😌 Calm")).toBeInTheDocument();
+    expect(await screen.findByText("Calm")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Edit daily log"));
     expect(await screen.findByRole("dialog", { name: "Daily log" })).toBeInTheDocument();
     act(() => {

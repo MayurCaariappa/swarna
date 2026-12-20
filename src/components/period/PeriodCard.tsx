@@ -1,5 +1,4 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { Droplet } from "lucide-react";
 import { useState } from "react";
 import {
   deletePeriod,
@@ -9,6 +8,7 @@ import {
   stillBleeding,
 } from "../../data/actions";
 import { useConfirm } from "../ui/Confirm";
+import { PixelIcon } from "../ui/PixelIcon";
 import { useToast } from "../ui/Toast";
 import type { PeriodRow } from "../../data/db";
 import {
@@ -109,7 +109,7 @@ export default function PeriodCard({
     <>
       <section className="tile blk-rose" aria-label="Period">
         <div className="tile-icon">
-          <Droplet size={18} />
+          <PixelIcon name="drop" size={24} />
         </div>
         <p className="tile-label">Period</p>
         <p className="tile-value">{ongoing ? `Day ${day}` : "Not now"}</p>

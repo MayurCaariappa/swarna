@@ -131,7 +131,7 @@ describe("PartnerHome", () => {
     expect(tile(/^Next bleed: In 14 days, about 24 November to 27 November/)).toHaveAttribute("href", "/partner/calendar?date=2026-11-24");
     expect(tile(/^Pill today: taken at 09:05/)).toHaveTextContent("Taken ✓");
     expect(screen.getByRole("heading", { name: "Sonal today" })).toBeInTheDocument();
-    expect(screen.getByText("😌 Calm")).toBeInTheDocument();
+    expect(screen.getByText("Calm")).toBeInTheDocument();
     expect(screen.getByText("Here's how Sonal is doing")).toBeInTheDocument();
   });
 
@@ -262,7 +262,7 @@ describe("PartnerCalendar", () => {
     pick(/^Monday 2 November/);
     expect(within(panel()).getByText("Pill 2: taken ✓")).toBeInTheDocument();
     pick(/^Tuesday 3 November/);
-    expect(within(panel()).getByText("😊 Happy")).toBeInTheDocument();
+    expect(within(panel()).getByText("Happy")).toBeInTheDocument();
     pick(/^Tuesday 24 November/);
     expect(within(panel()).getByText("Bleed predicted (estimate)")).toBeInTheDocument();
     expect(within(panel()).getByText("Break day 3")).toBeInTheDocument();

@@ -23,13 +23,13 @@ export const SYMPTOMS = [
 ] as const;
 
 export const MOODS = [
-  { value: "happy", emoji: "😊", label: "Happy" },
-  { value: "calm", emoji: "😌", label: "Calm" },
-  { value: "okay", emoji: "😐", label: "Okay" },
-  { value: "low", emoji: "😔", label: "Low" },
-  { value: "sad", emoji: "😢", label: "Sad" },
-  { value: "irritable", emoji: "😠", label: "Irritable" },
-  { value: "anxious", emoji: "😟", label: "Anxious" },
+  { value: "happy", label: "Happy" },
+  { value: "calm", label: "Calm" },
+  { value: "okay", label: "Okay" },
+  { value: "low", label: "Low" },
+  { value: "sad", label: "Sad" },
+  { value: "irritable", label: "Irritable" },
+  { value: "anxious", label: "Anxious" },
 ] as const;
 
 export const ENERGY = [
@@ -74,10 +74,6 @@ const find = <T extends { value: unknown }>(list: readonly T[], v: unknown) =>
 
 export const flowLabel = (v: string | null) => find(FLOWS, v)?.label ?? null;
 export const symptomLabel = (v: string) => find(SYMPTOMS, v)?.label ?? v;
-export const moodLabel = (v: string | null) => {
-  const m = find(MOODS, v);
-  return m ? `${m.emoji} ${m.label}` : null;
-};
 export const energyLabel = (v: number | null) => find(ENERGY, v)?.label ?? null;
 /** "Moderate · Yoga, Walk" — null if nothing logged. */
 export const exerciseLabel = (level: string | null, types: string[] | null) => {

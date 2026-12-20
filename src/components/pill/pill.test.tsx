@@ -41,7 +41,7 @@ describe("PillToday", () => {
     expect(await screen.findByText(/1 pill isn't marked/)).toBeInTheDocument();
     fireEvent.click(pill2);
     expect(await screen.findByText("Pill 2 (2 Nov) marked taken")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "Pill 2, Mon 2 Nov, taken" })).toHaveTextContent("✓");
+    expect(await screen.findByRole("button", { name: "Pill 2, Mon 2 Nov, taken" })).not.toHaveTextContent("2"); // a tick, not the number
     fireEvent.click(screen.getByRole("button", { name: "Pill 1, Sun 1 Nov, taken" }));
     expect(await screen.findByText("Pill 1 (1 Nov) unmarked")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Undo"));

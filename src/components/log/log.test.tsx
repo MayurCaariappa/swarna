@@ -130,7 +130,7 @@ describe("LogTodayCard", () => {
   it("summarises mood and symptoms", async () => {
     await put({ mood: "happy", symptoms: ["acne"] });
     show();
-    expect(await screen.findByText("😊 Happy")).toBeInTheDocument();
+    expect(await screen.findByText("Happy")).toBeInTheDocument();
     expect(screen.getByText("1 symptom")).toBeInTheDocument();
     expect(screen.getByText("Edit log")).toBeInTheDocument();
   });
@@ -171,7 +171,7 @@ describe("LogSummary", () => {
         }}
       />,
     );
-    for (const t of ["Flow: Light", "😌 Calm", "Energy: High", "Exercise: Light · Walk", "Cramps", "Sex: No", "60 kg", "“sore”"])
+    for (const t of ["Flow: Light", "Calm", "Energy: High", "Exercise: Light · Walk", "Cramps", "Sex: No", "60 kg", "“sore”"])
       expect(screen.getByText(t)).toBeInTheDocument();
   });
 

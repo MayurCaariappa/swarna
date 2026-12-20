@@ -2,10 +2,11 @@ import {
   energyLabel,
   exerciseLabel,
   flowLabel,
-  moodLabel,
+  MOODS,
   sexLabel,
   symptomLabel,
 } from "../../lib/dailyLog";
+import { MoodFace } from "../ui/PixelIcon";
 
 /** Any day's log — her full entry or the partner's shared copy. */
 interface LogLike {
@@ -25,8 +26,8 @@ export default function LogSummary({ log }: { log: LogLike }) {
   const items: string[] = [];
   const flow = flowLabel(log.flow);
   if (flow) items.push(`Flow: ${flow}`);
-  const mood = moodLabel(log.mood);
-  if (mood) items.push(mood);
+  const mood = MOODS.find((m) => m.value === log.mood);
+  if (mood) items.push(mood.label);
   const energy = energyLabel(log.energy);
   if (energy) items.push(`Energy: ${energy}`);
   const exercise = exerciseLabel(
@@ -45,6 +46,7 @@ export default function LogSummary({ log }: { log: LogLike }) {
         <div className="chips">
           {items.map((t) => (
             <span key={t} className="chip">
+              {t === mood?.label && <MoodFace mood={mood.value} size={16} />}
               {t}
             </span>
           ))}
