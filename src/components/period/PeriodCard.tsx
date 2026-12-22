@@ -7,6 +7,7 @@ import {
   startPeriod,
   stillBleeding,
 } from "../../data/actions";
+import { TileSnow } from "../season/Decorations";
 import { useConfirm } from "../ui/Confirm";
 import { PixelIcon } from "../ui/PixelIcon";
 import { useToast } from "../ui/Toast";
@@ -108,6 +109,7 @@ export default function PeriodCard({
   return (
     <>
       <section className="tile blk-rose" aria-label="Period">
+        <TileSnow seed={5} />
         <div className="tile-icon">
           <PixelIcon name="drop" size={24} />
         </div>

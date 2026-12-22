@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PeriodRow, TrackingRow } from "../../data/db";
 import { cycleDay, naturalPeriods, periodOn, predict } from "../../lib/cycle";
 import { toISODate } from "../../lib/pill";
+import { HeroSnow, Tree } from "../season/Decorations";
 import PackBars, { type BarState } from "../ui/PackBars";
 
 const d = (iso: string) => format(parseISO(iso), "d MMM");
@@ -40,6 +41,7 @@ export default function NaturalToday({
     return (
       <>
         <section className="blk blk-lilac" aria-label="Cycle today">
+          <HeroSnow />
           <span className="blk-chip">Natural cycle</span>
           <span className="blk-title">Log your period to begin</span>
           <p className="blk-line">
@@ -76,6 +78,7 @@ export default function NaturalToday({
   return (
     <>
       <section className="blk blk-lilac">
+        <HeroSnow />
         <div className="blk-head">
           <span className={`blk-chip ${inPeriod ? "bleed" : ""}`}>
             {inPeriod
@@ -92,6 +95,7 @@ export default function NaturalToday({
           <span className="soft-ink" style={{ fontWeight: 700 }}>
             of ~{p.avgCycle}
           </span>
+          <Tree />
         </div>
 
         <PackBars

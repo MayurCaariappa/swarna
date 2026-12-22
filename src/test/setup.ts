@@ -72,3 +72,6 @@ if (!window.matchMedia)
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
 window.scrollTo = (() => {}) as typeof window.scrollTo;
+
+// jsdom can't draw. Tests that look at the snow put in their own fake.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;

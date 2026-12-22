@@ -14,6 +14,7 @@ import {
   toISODate,
   type PackConfig,
 } from "../../lib/pill";
+import { HeroSnow, Tree } from "../season/Decorations";
 import PackBars, { type BarState } from "../ui/PackBars";
 import { PixelIcon } from "../ui/PixelIcon";
 import PillStrip, { StripLegend } from "./PillStrip";
@@ -124,6 +125,7 @@ export default function PillToday({
   return (
     <>
       <section className="blk blk-lilac" aria-label="Pill pack today">
+        <HeroSnow />
         <div className="blk-head">
           <span className={`blk-chip ${bleeding ? "bleed" : ""}`}>
             {bleeding
@@ -152,6 +154,7 @@ export default function PillToday({
               <span className="soft-ink" style={{ fontWeight: 700 }}>
                 of {info.kind === "active" ? cfg.activeDays : cfg.breakDays}
               </span>
+              <Tree />
             </>
           )}
         </div>

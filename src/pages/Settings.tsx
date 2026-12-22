@@ -7,6 +7,8 @@ import TrackingSection from "../components/TrackingSection";
 import { useConfirm } from "../components/ui/Confirm";
 import { useTracking } from "../data/hooks";
 import { discoveriesOn, setDiscoveriesOn } from "../lib/discoverySetting";
+import { isChristmasTime, seasonalOn, setSeasonalOn } from "../lib/season";
+import { dateIn } from "../lib/useToday";
 import { useSyncStatus } from "../data/sync";
 import { getPushState, type PushState } from "../lib/push";
 import { isStandalone } from "../lib/platform";
@@ -67,6 +69,9 @@ export default function Settings() {
           <section className="card stack">
             <h2>App</h2>
             {isOwner && <DiscoverySwitch ownerId={session!.user.id} />}
+            {isChristmasTime(dateIn()) && (
+              <SeasonalSwitch uid={session!.user.id} />
+            )}
             {isOwner && (
               <Link to="/export" className="row-link">
                 Export for your doctor (PDF / CSV)
@@ -116,6 +121,30 @@ function DiscoverySwitch({ ownerId }: { ownerId: string }) {
         checked={on}
         onChange={() => {
           setDiscoveriesOn(ownerId, !on);
+          setOn(!on);
+        }}
+      />
+    </label>
+  );
+}
+
+/** Turns the Christmas snow on or off, on this phone. Only here while it's on show. */
+function SeasonalSwitch({ uid }: { uid: string }) {
+  const [on, setOn] = useState(() => seasonalOn(uid));
+  return (
+    <label className="toggle-row">
+      <span>
+        Seasonal touches
+        <span className="muted small block">
+          Snow on the Home screen. It goes away by itself after 1 January.
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        className="switch"
+        checked={on}
+        onChange={() => {
+          setSeasonalOn(uid, !on);
           setOn(!on);
         }}
       />

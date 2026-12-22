@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
+import { SantaHat } from "../season/Decorations";
 
 /** Date / greeting / optional subtitle on the left, avatar on the right (opens Settings). */
 export default function PageHeader({
@@ -21,9 +22,12 @@ export default function PageHeader({
         <h1>{title}</h1>
         {subtitle && <p className="page-sub">{subtitle}</p>}
       </div>
-      <Link to="/settings" className="avatar" aria-label="Settings">
-        {initial}
-      </Link>
+      <span className="avatar-spot">
+        <Link to="/settings" className="avatar" aria-label="Settings">
+          {initial}
+        </Link>
+        <SantaHat />
+      </span>
     </header>
   );
 }

@@ -4,6 +4,8 @@ import { useAuth } from "../../auth/AuthProvider";
 import Disclaimer from "../../components/Disclaimer";
 import WelcomeCard from "../../components/WelcomeCard";
 import LogSummary from "../../components/log/LogSummary";
+import { HeroSnow, HomeStack, TileSnow, Tree } from "../../components/season/Decorations";
+import { useFestiveToday } from "../../components/season/festive";
 import PackBars, { type BarState } from "../../components/ui/PackBars";
 import { PixelIcon } from "../../components/ui/PixelIcon";
 import PageHeader from "../../components/ui/PageHeader";
@@ -18,6 +20,8 @@ import {
   type PackConfig,
 } from "../../lib/pill";
 import { BLEEDING, naturalPhase, pillPhase } from "../../lib/phase";
+import { seasonGreeting } from "../../lib/season";
+import { dateIn } from "../../lib/useToday";
 import { usePartnerData } from "../../partner/PartnerData";
 
 /** Partner home: bleeding now?, pack/cycle day, phase + tip, next bleed, pill today. */
@@ -34,7 +38,8 @@ export default function PartnerHome() {
     logs,
   } = usePartnerData();
   const todayLog = logs?.[today];
-  const { profile, counterpart } = useAuth();
+  const { profile, session, counterpart } = useAuth();
+  const festive = useFestiveToday(session?.user.id);
   // When she's in another timezone, say what time it is for her.
   const herTz = counterpart?.timezone;
   const myTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,11 +66,12 @@ export default function PartnerHome() {
           ? `Here's how ${name} is doing · ${herTime}`
           : `Here's how ${name} is doing`
       }
-      title={`${greeting()
-        .replace("Good ", "")
-        .replace(/^./, (c) =>
-          c.toUpperCase(),
-        )}, ${profile?.display_name || "there"}`}
+      title={
+        (festive && seasonGreeting(dateIn())) ||
+        `${greeting()
+          .replace("Good ", "")
+          .replace(/^./, (c) => c.toUpperCase())}, ${profile?.display_name || "there"}`
+      }
     />
   );
   const showPeriods = sharing?.share_periods ?? false;
@@ -74,10 +80,10 @@ export default function PartnerHome() {
 
   if (!loaded && !sharing) {
     return (
-      <div className="stack">
+      <HomeStack festive={festive}>
         {header}
         <p className="muted">Loading…</p>
-      </div>
+      </HomeStack>
     );
   }
 
@@ -193,7 +199,7 @@ export default function PartnerHome() {
   const pillTile = showPill && cfg && pd?.kind === "active";
 
   return (
-    <div className="stack">
+    <HomeStack festive={festive}>
       {header}
 
       <WelcomeCard />
@@ -217,6 +223,7 @@ export default function PartnerHome() {
           className="blk blk-lilac"
           aria-label={cfg ? "Pill pack today" : "Cycle today"}
         >
+          <HeroSnow />
           <div className="blk-head">
             <span className={`blk-chip ${bleeding ? "bleed" : ""}`}>
               {bleeding ? `Bleeding · day ${bleedDay}` : "Not bleeding"}
@@ -231,6 +238,7 @@ export default function PartnerHome() {
                   {of}
                 </span>
               )}
+              {of && <Tree />}
             </div>
           )}
           {bars.length > 0 && <PackBars bars={bars} label={`${big} ${of}`} />}
@@ -251,6 +259,7 @@ export default function PartnerHome() {
               className={`tile tile-link blk-rose ${pillTile ? "" : "span-2"}`}
               aria-label={`Next bleed: ${nextValue}${bleeding ? "" : `, about ${format(next.start, "d MMMM")} to ${format(next.end, "d MMMM")}`}. Open in calendar`}
             >
+              <TileSnow seed={5} />
               <div className="tile-icon">
                 <PixelIcon name="drop" size={24} />
               </div>
@@ -270,6 +279,7 @@ export default function PartnerHome() {
               className={`tile tile-link blk-mint ${showPeriods && next ? "" : "span-2"}`}
               aria-label={`Pill today: ${takenToday ? `taken${takenTime ? ` at ${format(parseISO(takenTime), "HH:mm")}` : ""}` : "not taken yet"}. Open in calendar`}
             >
+              <TileSnow seed={8} />
               <div className="tile-icon">
                 <PixelIcon name="pill" size={24} />
               </div>
@@ -294,6 +304,6 @@ export default function PartnerHome() {
       )}
 
       <Disclaimer />
-    </div>
+    </HomeStack>
   );
 }

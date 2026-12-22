@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { hasContent } from "../../data/db";
 import { useDailyLog } from "../../data/hooks";
 import { MOODS } from "../../lib/dailyLog";
+import { TileSnow } from "../season/Decorations";
 import { MoodFace, PixelIcon } from "../ui/PixelIcon";
 import DailyLogSheet from "./DailyLogSheet";
 
@@ -36,6 +37,7 @@ export default function LogTodayCard({
   return (
     <>
       <section className="tile blk-mint" aria-label="Today's log">
+        <TileSnow seed={8} />
         <div className="tile-icon">
           <PixelIcon name="pen" size={24} />
         </div>

@@ -5,6 +5,7 @@ import type { SharingSettings } from "../lib/types";
 import { fake } from "../test/fakeSupabase";
 import { auth, OWNER_ID, renderScreen, signInAs } from "../test/harness";
 import { putTracking } from "../test/seed";
+import { setNow } from "../test/seed";
 import Settings from "./Settings";
 
 const push = vi.hoisted(() => ({
@@ -71,6 +72,24 @@ describe("Settings page", () => {
     signInAs("partner");
     await open();
     expect(screen.queryByText("Things from your logs")).toBeNull();
+  });
+
+  it("offers the snow switch to both, only around Christmas", async () => {
+    for (const who of ["owner", "partner"] as const) {
+      setNow("2026-12-22T10:00:00");
+      signInAs(who);
+      const { unmount } = await open();
+      expect(toggle("Seasonal touches")).toBeChecked();
+      fireEvent.click(toggle("Seasonal touches"));
+      expect(toggle("Seasonal touches")).not.toBeChecked();
+      fireEvent.click(toggle("Seasonal touches"));
+      expect(toggle("Seasonal touches")).toBeChecked();
+      unmount();
+    }
+    setNow("2027-01-02T10:00:00");
+    await open();
+    expect(screen.queryByText("Seasonal touches")).toBeNull();
+    vi.useRealTimers();
   });
 
   it("shows her account, sections and version", async () => {

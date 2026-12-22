@@ -2120,3 +2120,85 @@ select {
 .pillbar i.on {
   background: var(--lilac);
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Seasonal touches: Christmas snow on the two home screens
+   (components/season, dates in lib/season.ts).
+   ════════════════════════════════════════════════════════════════ */
+
+.blk,
+.tile,
+.avatar-spot {
+  position: relative;
+}
+.avatar-spot {
+  flex: none;
+}
+/* Behind the card's words, on top of its colour (the clipped shape keeps it in). */
+.snow {
+  --snow-1: #ffffff;
+  --snow-2: #f1eafe;
+  --snow-lying: #eeebfb; /* a touch of lilac, or it would vanish into the white page */
+  --snow-edge: #b7a3e6;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snow canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.blk-rose > .snow {
+  --snow-edge: #e3a9b9;
+}
+.blk-mint > .snow {
+  --snow-edge: #a3d0bc;
+}
+/* The whole screen, behind every card: it comes first in the page, and
+   everything after it is positioned, so it is painted on top. */
+.snow-page {
+  --snow-1: #d9ccf7;
+  --snow-2: #e6defa;
+  position: fixed;
+  z-index: auto;
+}
+.festive > :not(.snow) {
+  position: relative;
+}
+.santa-hat {
+  position: absolute;
+  right: -8px;
+  top: -14px;
+  pointer-events: none;
+}
+/* Takes the room left beside the big number; no room for the tree, no tree. */
+.tree-spot {
+  flex: 1 1 0;
+  align-self: flex-end;
+  height: 0;
+  margin-left: -10px;
+  position: relative;
+  container-type: inline-size;
+}
+.tree {
+  display: none;
+  position: absolute;
+  right: -4px;
+  bottom: -14px; /* down onto the day counter */
+}
+@container (min-width: 60px) {
+  .tree {
+    display: block;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .snow {
+    --snow-lying: #ffffff;
+  }
+  .snow-page {
+    --snow-1: #6f6490;
+    --snow-2: #463d5e;
+  }
+}
