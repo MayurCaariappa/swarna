@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   db,
-  type DailyLogFields,
+  hasContent,
   type PillLogRow,
   type TrackingRow,
 } from "./db";
@@ -71,21 +71,6 @@ export function useLoggedDates(
     for (const r of rows) if (!r.deleted && hasContent(r)) set.add(r.date);
     return set;
   }, [ownerId, from, to]);
-}
-
-export function hasContent(r: DailyLogFields) {
-  return Boolean(
-    r.flow ||
-    r.symptoms.length ||
-    r.mood ||
-    r.energy ||
-    r.exercise ||
-    r.exercise_types?.length ||
-    r.discharge ||
-    r.sex ||
-    r.weight_kg ||
-    r.notes?.trim(),
-  );
 }
 
 /** Every daily log she has (for Stats), oldest first. */

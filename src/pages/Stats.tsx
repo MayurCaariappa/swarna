@@ -11,10 +11,9 @@ import {
   usePillLogs,
   useTracking,
 } from "../data/hooks";
-import { naturalPeriods } from "../lib/cycle";
-import { bleedKind } from "../lib/pill";
 import {
   completedCycles,
+  cycleBasis,
   monthlyTrends,
   pillAdherence,
   summarize,
@@ -40,26 +39,9 @@ export default function Stats() {
 
   const data = useMemo(() => {
     if (!periods || !logs || tracking === undefined) return null;
-    const cfg =
-      tracking?.mode === "pill" && tracking.pack_start_date
-        ? {
-            packStart: tracking.pack_start_date,
-            activeDays: tracking.active_days,
-            breakDays: tracking.break_days,
-          }
-        : null;
-    // On the pill, bleeding during the active pills (breakthrough) isn't a new
-    // cycle, so only break-week bleeds count. In natural mode, only cycles
-    // since stopping the pill.
-    const breakthrough = cfg
-      ? periods.filter((p) => bleedKind(cfg, p.start_date) === "breakthrough")
-      : [];
-    const relevant =
-      tracking?.mode === "natural"
-        ? naturalPeriods(periods, tracking.natural_since)
-        : periods.filter((p) => !breakthrough.includes(p));
+    const { cfg, relevant, breakthrough } = cycleBasis(tracking, periods);
     return {
-      breakthrough: breakthrough.length,
+      breakthrough,
       summary: summarize(relevant),
       cycles: completedCycles(relevant),
       patterns: symptomPatterns(relevant, logs),

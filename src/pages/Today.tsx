@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { useAuth } from "../auth/AuthProvider";
 import Disclaimer from "../components/Disclaimer";
+import DiscoveryCard from "../components/DiscoveryCard";
 import InviteHint from "../components/InviteHint";
 import WelcomeCard from "../components/WelcomeCard";
 import PageHeader from "../components/ui/PageHeader";
@@ -21,11 +22,19 @@ export default function Today() {
   const periods = usePeriods(ownerId);
   const ready = tracking !== undefined && periods !== undefined;
 
-  const tiles = periods && (
-    <div className="quick">
-      <PeriodCard ownerId={ownerId} periods={periods} today={today} />
-      <LogTodayCard ownerId={ownerId} today={today} />
-    </div>
+  const tiles = ready && (
+    <>
+      <DiscoveryCard
+        ownerId={ownerId}
+        tracking={tracking}
+        periods={periods}
+        today={today}
+      />
+      <div className="quick">
+        <PeriodCard ownerId={ownerId} periods={periods} today={today} />
+        <LogTodayCard ownerId={ownerId} today={today} />
+      </div>
+    </>
   );
 
   return (

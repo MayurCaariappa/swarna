@@ -8,9 +8,8 @@ import LogSummary from "../components/log/LogSummary";
 import PeriodEditor from "../components/period/PeriodEditor";
 import { endPeriod, restorePeriod, setPillTaken } from "../data/actions";
 import { useToast } from "../components/ui/Toast";
-import type { PeriodRow } from "../data/db";
+import { hasContent, type PeriodRow } from "../data/db";
 import {
-  hasContent,
   useDailyLog,
   useLoggedDates,
   usePeriods,

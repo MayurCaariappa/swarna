@@ -56,6 +56,23 @@ const section = (name: string) => screen.getByRole("heading", { name }).closest<
 const toggle = (label: string) => screen.getByRole("checkbox", { name: new RegExp(`^${label}`) });
 
 describe("Settings page", () => {
+  it("lets her switch off the line from her logs", async () => {
+    signInAs("owner");
+    await open();
+    expect(toggle("Things from your logs")).toBeChecked();
+    fireEvent.click(toggle("Things from your logs"));
+    expect(toggle("Things from your logs")).not.toBeChecked();
+    expect(localStorage.getItem(`swarna.discoveries.${OWNER_ID}`)).toBe("off");
+    fireEvent.click(toggle("Things from your logs"));
+    expect(localStorage.getItem(`swarna.discoveries.${OWNER_ID}`)).toBeNull();
+  });
+
+  it("doesn't show that switch to her partner", async () => {
+    signInAs("partner");
+    await open();
+    expect(screen.queryByText("Things from your logs")).toBeNull();
+  });
+
   it("shows her account, sections and version", async () => {
     signInAs("owner");
     await open();

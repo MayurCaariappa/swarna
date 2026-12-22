@@ -6,10 +6,10 @@ import {
   startOfMonth,
   subMonths,
 } from "date-fns";
-import type { DailyLogRow, PeriodRow } from "../data/db";
-import { cycleLengths } from "./cycle";
+import type { DailyLogRow, PeriodRow, TrackingRow } from "../data/db";
+import { cycleLengths, naturalPeriods } from "./cycle";
 import { symptomLabel } from "./dailyLog";
-import { packDay, type PackConfig } from "./pill";
+import { bleedKind, packDay, type PackConfig } from "./pill";
 
 // Pure calculations for the Stats screen.
 
@@ -20,6 +20,34 @@ const mean = (xs: number[]) =>
   xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 const round1 = (n: number | null) =>
   n === null ? null : Math.round(n * 10) / 10;
+
+/**
+ * Which bleeds count as cycles. On the pill, bleeding during the active pills
+ * (breakthrough) isn't a new cycle, so only break-week bleeds count. In
+ * natural mode, only cycles since stopping the pill.
+ */
+export function cycleBasis<T extends Period>(
+  tracking: TrackingRow | null,
+  periods: T[],
+): { cfg: PackConfig | null; relevant: T[]; breakthrough: number } {
+  if (tracking?.mode === "natural")
+    return {
+      cfg: null,
+      relevant: naturalPeriods(periods, tracking.natural_since),
+      breakthrough: 0,
+    };
+  const cfg = tracking?.pack_start_date
+    ? {
+        packStart: tracking.pack_start_date,
+        activeDays: tracking.active_days,
+        breakDays: tracking.break_days,
+      }
+    : null;
+  const relevant = cfg
+    ? periods.filter((p) => bleedKind(cfg, p.start_date) !== "breakthrough")
+    : periods;
+  return { cfg, relevant, breakthrough: periods.length - relevant.length };
+}
 
 export interface CycleBar {
   start: string;

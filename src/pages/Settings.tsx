@@ -6,6 +6,7 @@ import RemindersSection from "../components/RemindersSection";
 import TrackingSection from "../components/TrackingSection";
 import { useConfirm } from "../components/ui/Confirm";
 import { useTracking } from "../data/hooks";
+import { discoveriesOn, setDiscoveriesOn } from "../lib/discoverySetting";
 import { useSyncStatus } from "../data/sync";
 import { getPushState, type PushState } from "../lib/push";
 import { isStandalone } from "../lib/platform";
@@ -65,6 +66,7 @@ export default function Settings() {
 
           <section className="card stack">
             <h2>App</h2>
+            {isOwner && <DiscoverySwitch ownerId={session!.user.id} />}
             {isOwner && (
               <Link to="/export" className="row-link">
                 Export for your doctor (PDF / CSV)
@@ -94,6 +96,30 @@ export default function Settings() {
         </>
       )}
     </div>
+  );
+}
+
+/** Turns the "From your logs" line on Today on or off, on this phone. */
+function DiscoverySwitch({ ownerId }: { ownerId: string }) {
+  const [on, setOn] = useState(() => discoveriesOn(ownerId));
+  return (
+    <label className="toggle-row">
+      <span>
+        Things from your logs
+        <span className="muted small block">
+          A line on Today when your logs show something new. Only you see it.
+        </span>
+      </span>
+      <input
+        type="checkbox"
+        className="switch"
+        checked={on}
+        onChange={() => {
+          setDiscoveriesOn(ownerId, !on);
+          setOn(!on);
+        }}
+      />
+    </label>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { hasContent, useDailyLog } from "../../data/hooks";
+import { hasContent } from "../../data/db";
+import { useDailyLog } from "../../data/hooks";
 import { MOODS } from "../../lib/dailyLog";
 import { MoodFace, PixelIcon } from "../ui/PixelIcon";
 import DailyLogSheet from "./DailyLogSheet";

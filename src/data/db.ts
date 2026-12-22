@@ -88,6 +88,22 @@ export const EMPTY_DAILY_LOG: DailyLogFields = {
   notes: null,
 };
 
+/** Did she log anything at all that day? */
+export function hasContent(r: DailyLogFields) {
+  return Boolean(
+    r.flow ||
+    r.symptoms.length ||
+    r.mood ||
+    r.energy ||
+    r.exercise ||
+    r.exercise_types?.length ||
+    r.discharge ||
+    r.sex ||
+    r.weight_kg ||
+    r.notes?.trim(),
+  );
+}
+
 interface MetaRow {
   key: string;
   value: string;

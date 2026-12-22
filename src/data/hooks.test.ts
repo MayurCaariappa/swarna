@@ -1,8 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { clearLocalData, db, EMPTY_DAILY_LOG, DEFAULT_TRACKING } from "./db";
+import { hasContent, clearLocalData, db, EMPTY_DAILY_LOG, DEFAULT_TRACKING } from "./db";
 import {
-  hasContent,
   useAllDailyLogs,
   useDailyLog,
   useLoggedDates,
