@@ -5,11 +5,15 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useConfirm } from "../components/ui/Confirm";
 import { clearLocalData } from "../data/db";
+import { dropRunningSync, SIGN_OUT_SYNC_MS, uploadPending } from "../data/sync";
 import { supabase, supabaseConfigured } from "../lib/supabase";
+import { withTimeLimit } from "../lib/timeLimit";
 import type { PartnerLink, Profile } from "../lib/types";
 
 interface Account {
@@ -134,7 +138,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // If we have a cache, show the app right away and refresh in the background.
         if (cached) setLoading(false);
         load(s.user.id).finally(() => setLoading(false));
-      } else if (boot && error && isAuthRetryableFetchError(error)) {
+      } else if (
+        boot &&
+        storedSession() && // gone if she signed out while we were waiting
+        error &&
+        isAuthRetryableFetchError(error)
+      ) {
         // Offline and the token couldn't be renewed: stay signed in with the
         // saved login. Supabase retries the renewal once we're back online.
         setSession(boot);
@@ -178,6 +187,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [uid, load]);
 
+  const confirm = useConfirm();
+  const leaving = useRef(false); // ignore extra taps while sign-out is under way
+
+  const signOut = useCallback(async () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      // Entries not uploaded yet exist only on this phone: never drop them silently.
+      if (
+        !(await uploadPending()) &&
+        !(await confirm({
+          title: "Some entries aren't backed up yet",
+          message:
+            "They're only on this phone, so signing out now would lose them for good. If you stay signed in, they'll upload once you have a connection.",
+          action: "Sign out and lose them",
+          cancel: "Stay signed in",
+          danger: true,
+        }))
+      )
+        return;
+      if (uid) localStorage.removeItem(cacheKey(uid));
+      dropRunningSync();
+      await clearLocalData(); // nothing private stays on the phone
+      // With an expired login and no connection, Supabase retries for ~25
+      // seconds, then keeps the login. So don't wait long, and forget it here.
+      await withTimeLimit(
+        supabase.auth.signOut().catch(() => {}),
+        navigator.onLine ? SIGN_OUT_SYNC_MS : 0,
+      );
+      if (storedSession()) {
+        localStorage.removeItem(SESSION_KEY);
+        setSession(null);
+        setAccount(EMPTY);
+      }
+    } finally {
+      leaving.current = false;
+    }
+  }, [uid, confirm]);
+
   const value = useMemo<AuthState>(
     () => ({
       session,
@@ -186,13 +234,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh: async () => {
         if (uid) await load(uid);
       },
-      signOut: async () => {
-        if (uid) localStorage.removeItem(cacheKey(uid));
-        await clearLocalData(); // nothing private stays on the phone
-        await supabase.auth.signOut();
-      },
+      signOut,
     }),
-    [session, loading, account, uid, load],
+    [session, loading, account, uid, load, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

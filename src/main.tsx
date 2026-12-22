@@ -15,13 +15,14 @@ captureInstallPrompt();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <ConfirmProvider>
+      {/* Outside AuthProvider, because signing out may need to ask first. */}
+      <ConfirmProvider>
+        <AuthProvider>
           <ToastProvider>
             <App />
           </ToastProvider>
-        </ConfirmProvider>
-      </AuthProvider>
+        </AuthProvider>
+      </ConfirmProvider>
     </BrowserRouter>
   </StrictMode>,
 );

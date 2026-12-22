@@ -1,6 +1,7 @@
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../data/db";
 import { fake, supabase } from "../test/fakeSupabase";
 
@@ -27,11 +28,14 @@ const account = { profile, link: null, counterpart: null };
 /** Loads a fresh copy of the provider (it reads the saved login once, at startup). */
 async function load() {
   vi.resetModules();
-  return import("./AuthProvider");
+  // Same fresh copies, so the provider and the test share one confirm sheet and sync engine.
+  const { ConfirmProvider } = await import("../components/ui/Confirm");
+  const sync = await import("../data/sync");
+  return { ...(await import("./AuthProvider")), ConfirmProvider, sync };
 }
 
 async function show() {
-  const { AuthProvider, useAuth } = await load();
+  const { AuthProvider, useAuth, ConfirmProvider, sync } = await load();
   let api!: ReturnType<typeof useAuth>;
   function Probe() {
     api = useAuth();
@@ -43,11 +47,13 @@ async function show() {
     );
   }
   const r = render(
-    <AuthProvider>
-      <Probe />
-    </AuthProvider>,
+    <ConfirmProvider>
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    </ConfirmProvider>,
   );
-  return { ...r, api: () => api };
+  return { ...r, api: () => api, sync };
 }
 
 let authEvents: ((event: string, s: unknown) => void) | null;
@@ -180,6 +186,131 @@ describe("AuthProvider", () => {
     expect(localStorage.getItem(`swarna.account.${UID}`)).toBeNull();
     expect(await db.meta.count()).toBe(0);
     expect(supabase.auth.signOut).toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(); // nothing waiting: no question
+  });
+
+  describe("signing out with entries not uploaded yet", () => {
+    const entry = (patch = {}) => ({
+      owner_id: UID, date: "2026-11-10", taken_at: "2026-11-10T20:00:00.000Z",
+      deleted: false, updated_at: "2026-11-10T20:00:00.000Z", dirty: 1 as const, ...patch,
+    });
+    let stop: (() => void) | undefined;
+    afterEach(() => {
+      vi.useRealTimers();
+      stop?.();
+    });
+
+    /** Signed in and syncing, with one entry logged since the last upload. */
+    async function pending() {
+      signedIn();
+      fake.tables.profiles = [profile];
+      const r = await show();
+      await screen.findByText(/^ready\|owner-1/);
+      stop = r.sync.startSync(UID);
+      await r.sync.syncNow();
+      await new Promise((done) => setTimeout(done, 30)); // let the queued second run finish
+      await db.pillLogs.put(entry());
+      return r;
+    }
+    const offline = () => vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    const sheet = () => screen.findByRole("alertdialog", { name: "Some entries aren't backed up yet" });
+
+    it("uploads them first, without asking", async () => {
+      const { api } = await pending();
+      await act(() => api().signOut());
+      expect(fake.writes("pill_logs", "upsert")).toHaveLength(1);
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(await db.pillLogs.count()).toBe(0);
+      expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it("offline: keeps everything when she stays signed in", async () => {
+      const { api } = await pending();
+      offline();
+      let done!: Promise<void>;
+      act(() => void (done = api().signOut()));
+      await sheet();
+      expect(await db.pillLogs.count()).toBe(1); // nothing is wiped while asking
+      await userEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+      await done;
+      expect(await db.pillLogs.toArray()).toEqual([entry()]);
+      expect(localStorage.getItem(`swarna.account.${UID}`)).not.toBeNull();
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
+    });
+
+    it("offline: wipes and signs out when she chooses to lose them", async () => {
+      const { api } = await pending();
+      offline();
+      let done!: Promise<void>;
+      act(() => void (done = api().signOut()));
+      await sheet();
+      await userEvent.click(screen.getByRole("button", { name: "Sign out and lose them" }));
+      await done;
+      expect(await db.pillLogs.count()).toBe(0);
+      expect(localStorage.getItem(`swarna.account.${UID}`)).toBeNull();
+      expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks when the upload is too slow, and a late reply can't refill the phone", async () => {
+      const { api, sync } = await pending();
+      let release!: () => void;
+      fake.gate = new Promise((r) => (release = r));
+      fake.tables.pill_logs = [{ ...entry(), dirty: undefined, synced_at: "2026-11-10T20:00:01.000Z" }];
+      vi.useFakeTimers({ toFake: ["setTimeout"] });
+      let done!: Promise<void>;
+      act(() => void (done = api().signOut()));
+      act(() => void api().signOut()); // an impatient second tap changes nothing
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
+      await act(() => vi.advanceTimersByTimeAsync(sync.SIGN_OUT_SYNC_MS));
+      vi.useRealTimers();
+      await sheet();
+      await userEvent.click(screen.getByRole("button", { name: "Sign out and lose them" }));
+      await done;
+      expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
+      release();
+      await new Promise((r) => setTimeout(r, 100));
+      expect(await db.pillLogs.count()).toBe(0);
+    });
+  });
+
+  describe("signing out when the login has expired and can't be renewed", () => {
+    const offlineError = new AuthRetryableFetchError("offline", 0);
+    beforeEach(() => {
+      localStorage.setItem("swarna.auth", JSON.stringify(session));
+      localStorage.setItem(`swarna.account.${UID}`, JSON.stringify(account));
+      supabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: offlineError });
+    });
+    const expectSignedOut = () => {
+      expect(screen.getByText(/^ready\|none\|-/)).toBeInTheDocument();
+      expect(localStorage.getItem("swarna.auth")).toBeNull();
+      expect(localStorage.getItem(`swarna.account.${UID}`)).toBeNull();
+    };
+
+    it("signs out on this phone even though Supabase kept the login", async () => {
+      supabase.auth.signOut.mockResolvedValue({ error: offlineError });
+      const { api } = await show();
+      await act(() => api().signOut());
+      expectSignedOut();
+    });
+
+    it("also when Supabase fails outright", async () => {
+      supabase.auth.signOut.mockRejectedValue(new Error("boom"));
+      const { api } = await show();
+      await act(() => api().signOut());
+      expectSignedOut();
+    });
+
+    it("offline: doesn't wait for Supabase to give up, and a late startup check can't undo it", async () => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      let late!: (r: unknown) => void;
+      supabase.auth.getSession.mockReturnValue(new Promise((r) => (late = r)));
+      supabase.auth.signOut.mockReturnValue(new Promise(() => {}));
+      const { api } = await show();
+      await act(() => api().signOut());
+      expectSignedOut();
+      await act(async () => late({ data: { session: null }, error: offlineError }));
+      expectSignedOut();
+    });
   });
 
   it("does nothing on refresh / sign-out when signed out", async () => {

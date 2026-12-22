@@ -1,6 +1,7 @@
 import type { Table } from "dexie";
 import { useSyncExternalStore } from "react";
 import { supabase } from "../lib/supabase";
+import { withTimeLimit } from "../lib/timeLimit";
 import { db } from "./db";
 
 // Two-way sync between the phone (Dexie) and Supabase.
@@ -101,7 +102,7 @@ async function push(spec: Spec) {
   });
 }
 
-async function pull(spec: Spec, ownerId: string) {
+async function pull(spec: Spec, ownerId: string, startedIn: number) {
   const cursorKey = `pull:${spec.remote}:${ownerId}`;
   const cursor = (await db.meta.get(cursorKey))?.value;
   let query = supabase
@@ -122,6 +123,7 @@ async function pull(spec: Spec, ownerId: string) {
   if (remoteRows.length === 0) return;
 
   await db.transaction("rw", spec.local, db.meta, async () => {
+    if (startedIn !== wipes) return; // signed out meanwhile: keep the phone empty
     for (const { synced_at: _s, ...remote } of remoteRows) {
       const local: SyncedRow | undefined = await spec.local.get(
         spec.key(remote),
@@ -142,6 +144,7 @@ async function pull(spec: Spec, ownerId: string) {
 let ownerId: string | null = null;
 let running: Promise<void> | null = null;
 let again = false;
+let wipes = 0; // goes up each time the phone is about to be wiped
 
 export async function syncNow(): Promise<void> {
   if (!ownerId || !navigator.onLine) return;
@@ -150,12 +153,14 @@ export async function syncNow(): Promise<void> {
     return running;
   }
   const id = ownerId;
+  const startedIn = wipes;
   running = (async () => {
     setStatus({ state: "syncing" });
     try {
       for (const spec of SPECS) {
+        if (startedIn !== wipes) break; // signed out meanwhile
         await push(spec);
-        await pull(spec, id);
+        await pull(spec, id, startedIn);
       }
       setStatus({ state: "idle", lastSyncedAt: Date.now() });
     } catch (err) {
@@ -173,11 +178,40 @@ export async function syncNow(): Promise<void> {
   return running;
 }
 
-async function refreshPending() {
+async function hasPending() {
   const counts = await Promise.all(
     SPECS.map((s) => s.local.where("dirty").equals(1).count()),
   );
-  setStatus({ pending: counts.some((c) => c > 0) });
+  return counts.some((c) => c > 0);
+}
+
+async function refreshPending() {
+  setStatus({ pending: await hasPending() });
+}
+
+// ── signing out ──
+/** How long sign-out waits for the server (a last upload, then the sign-out itself). */
+export const SIGN_OUT_SYNC_MS = 5000;
+
+/**
+ * Before sign-out: upload anything still waiting, within the time limit.
+ * Returns true when nothing is left that would be lost.
+ */
+export async function uploadPending(): Promise<boolean> {
+  if (!(await hasPending())) return true;
+  const upload = async () => {
+    await syncNow();
+    // If a sync was already under way, its follow-up run has the latest rows.
+    while (running) await running;
+  };
+  await withTimeLimit(upload(), SIGN_OUT_SYNC_MS);
+  return !(await hasPending());
+}
+
+/** Call just before wiping the phone, so a slow sync can't fill it again. */
+export function dropRunningSync() {
+  wipes++;
+  again = false;
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
