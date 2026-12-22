@@ -55,6 +55,7 @@ beforeEach(() => {
   pushManager.subscribe.mockResolvedValue(sub);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   delete (navigator as { serviceWorker?: unknown }).serviceWorker;
@@ -133,6 +134,50 @@ describe("disablePush", () => {
     stubBrowser("granted");
     pushManager.getSubscription.mockResolvedValue(null);
     expect(await push.disablePush()).toBe("off");
+    expect(db.eq).not.toHaveBeenCalled();
+  });
+});
+
+describe("stopPushOnSignOut", () => {
+  it("takes this phone off the server's list, so signing in again can resume", async () => {
+    const push = await load();
+    stubBrowser("granted");
+    await push.stopPushOnSignOut();
+    expect(db.eq).toHaveBeenCalledWith("endpoint", sub.endpoint);
+    expect(sub.unsubscribe).not.toHaveBeenCalled();
+  });
+  it("cancels on the phone when the server refuses", async () => {
+    const push = await load();
+    stubBrowser("granted");
+    db.eq.mockResolvedValue({ error: new Error("x") });
+    await push.stopPushOnSignOut();
+    expect(sub.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+  it("cancels on the phone when offline, without trying the server", async () => {
+    const push = await load();
+    stubBrowser("granted");
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await push.stopPushOnSignOut();
+    expect(db.eq).not.toHaveBeenCalled();
+    expect(sub.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+  it("cancels on the phone when the server is too slow", async () => {
+    const push = await load();
+    stubBrowser("granted");
+    db.eq.mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers();
+    const done = push.stopPushOnSignOut();
+    await vi.advanceTimersByTimeAsync(3000);
+    vi.useRealTimers();
+    await done;
+    expect(sub.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+  it("does nothing without notifications", async () => {
+    const push = await load();
+    await push.stopPushOnSignOut(); // browser can't do push
+    stubBrowser("granted");
+    pushManager.getSubscription.mockResolvedValue(null);
+    await push.stopPushOnSignOut();
     expect(db.eq).not.toHaveBeenCalled();
   });
 });

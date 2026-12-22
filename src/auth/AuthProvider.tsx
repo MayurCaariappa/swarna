@@ -12,6 +12,7 @@ import {
 import { useConfirm } from "../components/ui/Confirm";
 import { clearLocalData } from "../data/db";
 import { dropRunningSync, SIGN_OUT_SYNC_MS, uploadPending } from "../data/sync";
+import { stopPushOnSignOut } from "../lib/push";
 import { supabase, supabaseConfigured } from "../lib/supabase";
 import { withTimeLimit } from "../lib/timeLimit";
 import type { PartnerLink, Profile } from "../lib/types";
@@ -54,6 +55,15 @@ function writeCache(uid: string, account: Account) {
   } catch {
     /* storage full / blocked — not fatal */
   }
+}
+
+/** The partner view keeps a copy of what she shares on this phone (PartnerData.tsx). */
+function removePartnerCopy() {
+  const keys = Array.from({ length: localStorage.length }, (_, i) =>
+    localStorage.key(i),
+  );
+  for (const k of keys)
+    if (k?.startsWith("swarna.partner")) localStorage.removeItem(k);
 }
 
 async function fetchAccount(uid: string): Promise<Account> {
@@ -209,7 +219,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       if (uid) localStorage.removeItem(cacheKey(uid));
       dropRunningSync();
+      removePartnerCopy();
       await clearLocalData(); // nothing private stays on the phone
+      await stopPushOnSignOut().catch(() => {}); // needs the login, so before it goes
       // With an expired login and no connection, Supabase retries for ~25
       // seconds, then keeps the login. So don't wait long, and forget it here.
       await withTimeLimit(
@@ -221,6 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(null);
         setAccount(EMPTY);
       }
+      removePartnerCopy(); // again, in case a refresh landed meanwhile
     } finally {
       leaving.current = false;
     }

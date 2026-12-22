@@ -83,6 +83,17 @@ describe("PartnerData", () => {
     expect(fake.removedChannels).toBe(1);
   });
 
+  it("saves nothing if the answer arrives after signing out", async () => {
+    shareData({ list: [period("a", "2026-11-01")] });
+    let release!: () => void;
+    fake.gate = new Promise((r) => (release = r));
+    const { unmount } = show(<Probe />);
+    unmount();
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(localStorage.getItem(`swarna.partner2.${OWNER_ID}`)).toBeNull();
+  });
+
   it("opens from the cache, and keeps it when offline", async () => {
     localStorage.setItem(`swarna.partner2.${OWNER_ID}`, JSON.stringify({ periods: [period("a", "2026-11-01")], loaded: false }));
     fake.errors.periods = { message: "offline" };

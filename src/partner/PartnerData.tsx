@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -62,6 +63,7 @@ interface Ctx extends PartnerSnapshot {
 }
 
 const PartnerContext = createContext<Ctx | null>(null);
+// Sign-out removes every "swarna.partner…" key (see AuthProvider).
 const cacheKey = (owner: string) => `swarna.partner2.${owner}`;
 
 export function PartnerDataProvider({ children }: { children: ReactNode }) {
@@ -80,6 +82,15 @@ export function PartnerDataProvider({ children }: { children: ReactNode }) {
       return EMPTY;
     }
   });
+
+  // Signed out while an answer was on its way: don't save it on the phone.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     const since = format(addDays(parseISO(today), -130), "yyyy-MM-dd");
@@ -114,6 +125,7 @@ export function PartnerDataProvider({ children }: { children: ReactNode }) {
         .eq("owner_id", ownerId)
         .gte("date", since),
     ]);
+    if (!mounted.current) return;
     if (s.error || t.error || p.error || l.error || d.error) return; // offline: keep the cached view
     const next: PartnerSnapshot = {
       sharing: s.data,

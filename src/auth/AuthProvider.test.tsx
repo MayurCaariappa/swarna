@@ -189,6 +189,62 @@ describe("AuthProvider", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(); // nothing waiting: no question
   });
 
+  it("signing out also removes the partner's saved copy of her data", async () => {
+    signedIn();
+    fake.tables.profiles = [profile];
+    localStorage.setItem("swarna.partner2.x", '{"periods":[]}');
+    localStorage.setItem("swarna.partner2.y", '{"periods":[]}');
+    localStorage.setItem(`swarna.welcomed.${UID}`, "1"); // not private: stays
+    const { api } = await show();
+    await screen.findByText(/^ready\|owner-1/);
+    // A refresh that lands while sign-out is under way must not leave a copy either.
+    supabase.auth.signOut.mockImplementation(async () => {
+      localStorage.setItem("swarna.partner2.x", '{"periods":[]}');
+      return { error: null };
+    });
+    await act(() => api().signOut());
+    expect(localStorage.getItem("swarna.partner2.x")).toBeNull();
+    expect(localStorage.getItem("swarna.partner2.y")).toBeNull();
+    expect(localStorage.getItem(`swarna.welcomed.${UID}`)).toBe("1");
+  });
+
+  describe("signing out on a phone with notifications on", () => {
+    const sub = { endpoint: "https://push.example/1", unsubscribe: vi.fn() };
+    beforeEach(() => {
+      sub.unsubscribe.mockResolvedValue(true);
+      Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => sub } }) },
+      });
+      signedIn();
+      fake.tables.profiles = [profile];
+    });
+    afterEach(() => {
+      delete (navigator as { serviceWorker?: unknown }).serviceWorker;
+    });
+
+    it("stops them while still signed in (the server needs the login)", async () => {
+      const { api } = await show();
+      await screen.findByText(/^ready\|owner-1/);
+      let removedBefore = 0;
+      supabase.auth.signOut.mockImplementation(async () => {
+        removedBefore = fake.writes("push_subscriptions", "delete").length;
+        return { error: null };
+      });
+      await act(() => api().signOut());
+      expect(removedBefore).toBe(1);
+    });
+
+    it("still signs out when stopping them fails", async () => {
+      fake.errors.push_subscriptions = { message: "x" };
+      sub.unsubscribe.mockRejectedValue(new Error("boom"));
+      const { api } = await show();
+      await screen.findByText(/^ready\|owner-1/);
+      await act(() => api().signOut());
+      expect(supabase.auth.signOut).toHaveBeenCalled();
+    });
+  });
+
   describe("signing out with entries not uploaded yet", () => {
     const entry = (patch = {}) => ({
       owner_id: UID, date: "2026-11-10", taken_at: "2026-11-10T20:00:00.000Z",

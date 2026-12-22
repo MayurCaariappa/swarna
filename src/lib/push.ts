@@ -1,5 +1,6 @@
 import { isIOS, isStandalone } from "./platform";
 import { supabase } from "./supabase";
+import { withTimeLimit } from "./timeLimit";
 
 // Turning reminders on/off on this device, and keeping the server's copy of the
 // subscription up to date.
@@ -81,6 +82,32 @@ export async function disablePush(): Promise<PushState> {
     await sub.unsubscribe();
   }
   return "off";
+}
+
+const STOP_PUSH_MS = 3000;
+
+/**
+ * A signed-out phone must not show private reminders. Normally we just take it
+ * off the server's list; signing in again puts it back (refreshPushSubscription).
+ * If the server can't be reached, cancel on the phone itself instead; then
+ * reminders have to be turned on again in Settings.
+ */
+export async function stopPushOnSignOut() {
+  if (!("serviceWorker" in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager?.getSubscription();
+  if (!sub) return;
+  let removed = false;
+  const remove = async () => {
+    const { error } = await supabase
+      .from("push_subscriptions")
+      .delete()
+      .eq("endpoint", sub.endpoint);
+    removed = !error;
+  };
+  if (navigator.onLine)
+    await withTimeLimit(remove().catch(() => {}), STOP_PUSH_MS);
+  if (!removed) await withTimeLimit(sub.unsubscribe(), STOP_PUSH_MS);
 }
 
 /** On app start: re-save an existing subscription (it can change, and this marks the device as alive). */
